@@ -196,7 +196,7 @@ async function activate(request: Request, env: Env): Promise<Response> {
   const now = Date.now();
   const codeHash = await hmacHex(env.CARD_HASH_PEPPER, rawCard);
   const row = await env.DB.prepare(
-    "SELECT id, status, install_id, activated_at, expires_at, duration_seconds FROM licenses WHERE code_hash = ?1",
+    "SELECT id, status, install_id, activated_at, expires_at, duration_seconds, is_permanent FROM licenses WHERE code_hash = ?1",
   )
     .bind(codeHash)
     .first<{
@@ -206,6 +206,7 @@ async function activate(request: Request, env: Env): Promise<Response> {
       activated_at: number | null;
       expires_at: number | null;
       duration_seconds: number;
+      is_permanent: number;
     }>();
 
   if (!row) {
@@ -220,7 +221,11 @@ async function activate(request: Request, env: Env): Promise<Response> {
     await audit(env, "activate_rejected", row.id, "already_bound");
     throw new ApiError(409, "already_bound", "This card is already bound to a device.");
   }
-  if (row.expires_at !== null && now >= row.expires_at) {
+  const isPermanent = row.is_permanent === 1;
+  // A new finite card has no expiry until its first activation. A previously
+  // bound or unbound card already carries that timestamp and must still expire.
+  // Perpetual rows never consult expires_at, including any stale placeholder.
+  if (!isPermanent && row.expires_at !== null && now >= row.expires_at) {
     await audit(env, "activate_rejected", row.id, "expired");
     throw new ApiError(403, "license_expired", "This card has expired.");
   }
@@ -228,7 +233,7 @@ async function activate(request: Request, env: Env): Promise<Response> {
   const token = base64Url(randomBytes(32));
   const tokenHash = await hmacHex(env.TOKEN_HASH_PEPPER, token);
   const activatedAt = row.activated_at ?? now;
-  const expiresAt = row.expires_at ?? now + row.duration_seconds * 1000;
+  const expiresAt = isPermanent ? null : (row.expires_at ?? now + row.duration_seconds * 1000);
 
   // The WHERE clause is part of the compare-and-set: concurrent activations race
   // on one UPDATE and only the request that changes the row receives a token.
@@ -249,7 +254,8 @@ async function activate(request: Request, env: Env): Promise<Response> {
     license_id: row.id,
     token,
     activated_at: iso(activatedAt),
-    expires_at: iso(expiresAt),
+    expires_at: expiresAt === null ? null : iso(expiresAt),
+    permanent: isPermanent,
     server_time: iso(now),
   });
 }
@@ -261,6 +267,7 @@ interface DeviceRow {
   token_hash: string | null;
   activated_at: number | null;
   expires_at: number | null;
+  is_permanent: number;
 }
 
 async function authenticateDevice(request: Request, env: Env, installId: string): Promise<DeviceRow> {
@@ -269,7 +276,7 @@ async function authenticateDevice(request: Request, env: Env, installId: string)
   if (!INSTALL_ID_RE.test(installId)) throw new ApiError(400, "invalid_install_id", "install_id format is invalid.");
   const tokenHash = await hmacHex(env.TOKEN_HASH_PEPPER, token);
   const row = await env.DB.prepare(
-    "SELECT id, status, install_id, token_hash, activated_at, expires_at FROM licenses WHERE token_hash = ?1",
+    "SELECT id, status, install_id, token_hash, activated_at, expires_at, is_permanent FROM licenses WHERE token_hash = ?1",
   )
     .bind(tokenHash)
     .first<DeviceRow>();
@@ -278,7 +285,7 @@ async function authenticateDevice(request: Request, env: Env, installId: string)
   if (row.status !== "bound" || row.install_id !== installId) {
     throw new ApiError(403, "device_mismatch", "This license is bound to a different device.");
   }
-  if (row.expires_at === null || Date.now() >= row.expires_at) {
+  if (row.is_permanent !== 1 && (row.expires_at === null || Date.now() >= row.expires_at)) {
     throw new ApiError(403, "license_expired", "This license has expired.");
   }
   return row;
@@ -289,13 +296,15 @@ async function check(request: Request, env: Env): Promise<Response> {
   const installId = requireString(body.install_id, "install_id", 96);
   const row = await authenticateDevice(request, env, installId);
   const now = Date.now();
+  const isPermanent = row.is_permanent === 1;
   await env.DB.prepare("UPDATE licenses SET last_seen_at = ?1 WHERE id = ?2").bind(now, row.id).run();
   return json({
     ok: true,
     valid: true,
     license_id: row.id,
     activated_at: iso(row.activated_at!),
-    expires_at: iso(row.expires_at!),
+    expires_at: isPermanent ? null : iso(row.expires_at!),
+    permanent: isPermanent,
     server_time: iso(now),
   });
 }
@@ -513,8 +522,16 @@ async function generateCards(request: Request, env: Env): Promise<Response> {
   if (typeof countRaw !== "number" || !Number.isInteger(countRaw) || countRaw < 1 || countRaw > MAX_CARD_COUNT) {
     throw new ApiError(400, "invalid_count", `count must be an integer from 1 to ${MAX_CARD_COUNT}.`);
   }
-  let durationSeconds: number;
-  if (body.duration_days !== undefined) {
+  if (body.permanent !== undefined && typeof body.permanent !== "boolean") {
+    throw new ApiError(400, "invalid_permanent", "permanent must be a boolean.");
+  }
+  const permanent = body.permanent === true;
+  let durationSeconds: number | null = null;
+  if (permanent) {
+    if (body.duration_days !== undefined || body.duration_seconds !== undefined) {
+      throw new ApiError(400, "invalid_duration", "Perpetual cards cannot include a finite duration.");
+    }
+  } else if (body.duration_days !== undefined) {
     if (typeof body.duration_days !== "number" || !Number.isInteger(body.duration_days) || body.duration_days < 1 || body.duration_days > 36500) {
       throw new ApiError(400, "invalid_duration", "duration_days must be an integer from 1 to 36500.");
     }
@@ -528,10 +545,10 @@ async function generateCards(request: Request, env: Env): Promise<Response> {
   } else {
     throw new ApiError(400, "invalid_duration", "Provide duration_days (or duration_seconds for controlled tests).");
   }
-  if (durationSeconds > MAX_DURATION_SECONDS) throw new ApiError(400, "invalid_duration", "Duration is too large.");
+  if (durationSeconds !== null && durationSeconds > MAX_DURATION_SECONDS) throw new ApiError(400, "invalid_duration", "Duration is too large.");
 
   const now = Date.now();
-  const cards: Array<{ id: string; code: string; duration_seconds: number }> = [];
+  const cards: Array<{ id: string; code: string; duration_seconds: number | null; permanent: boolean }> = [];
   const statements: D1PreparedStatement[] = [];
   for (let i = 0; i < countRaw; i++) {
     const id = crypto.randomUUID();
@@ -539,23 +556,29 @@ async function generateCards(request: Request, env: Env): Promise<Response> {
     const groups = hex.match(/.{1,4}/g)!;
     const code = `ZT-${groups.join("-")}`;
     const hash = await hmacHex(env.CARD_HASH_PEPPER, code);
-    cards.push({ id, code, duration_seconds: durationSeconds });
+    cards.push({ id, code, duration_seconds: durationSeconds, permanent });
     statements.push(
       env.DB.prepare(
-        "INSERT INTO licenses (id, code_hash, duration_seconds, status, created_at) VALUES (?1, ?2, ?3, 'unused', ?4)",
-      ).bind(id, hash, durationSeconds, now),
+        "INSERT INTO licenses (id, code_hash, duration_seconds, status, created_at, is_permanent) VALUES (?1, ?2, ?3, 'unused', ?4, ?5)",
+      ).bind(id, hash, durationSeconds ?? 1, now, permanent ? 1 : 0),
     );
     if (statements.length === 50) {
       await env.DB.batch(statements.splice(0));
     }
   }
   if (statements.length) await env.DB.batch(statements);
-  await audit(env, "cards_generated", null, `count=${countRaw};duration_seconds=${durationSeconds}`);
+  await audit(
+    env, "cards_generated", null,
+    `count=${countRaw};${permanent ? "permanent=true" : `duration_seconds=${durationSeconds}`}`,
+  );
   return json({
     ok: true,
     cards,
     duration_seconds: durationSeconds,
-    policy: "Expiry is computed from the first successful activation using server UTC time.",
+    permanent,
+    policy: permanent
+      ? "Perpetual licenses have no expiry. Revocation and device binding still apply."
+      : "Expiry is computed from the first successful activation using server UTC time.",
     notice: "Plaintext card codes are returned only in this response. The database stores only HMAC hashes.",
     server_time: iso(now),
   }, 201);
@@ -567,13 +590,18 @@ async function listLicenses(request: Request, env: Env): Promise<Response> {
   const limitRaw = Number(url.searchParams.get("limit") ?? "100");
   const limit = Number.isInteger(limitRaw) && limitRaw > 0 ? Math.min(limitRaw, 500) : 100;
   const rows = await env.DB.prepare(
-    `SELECT id, duration_seconds, status, install_id IS NOT NULL AS bound, activated_at, expires_at,
+    `SELECT id, duration_seconds, is_permanent, status, install_id IS NOT NULL AS bound, activated_at, expires_at,
             created_at, last_seen_at, revoked_at, unbind_count
        FROM licenses ORDER BY created_at DESC LIMIT ?1`,
   )
     .bind(limit)
     .all();
-  return json({ ok: true, licenses: rows.results ?? [], server_time: iso(Date.now()) });
+  const licenses = (rows.results ?? []).map((row) => {
+    const value = row as Record<string, unknown>;
+    const isPermanent = value.is_permanent === 1;
+    return { ...value, is_permanent: isPermanent, permanent: isPermanent };
+  });
+  return json({ ok: true, licenses, server_time: iso(Date.now()) });
 }
 
 function optionalInstallId(value: unknown): string | null {

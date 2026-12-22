@@ -2,7 +2,7 @@
 
 Windows 客户端授权与自更新底座：卡密激活、服务器到期校验、设备解绑/撤销、ECDSA P-256 签名更新、Windows 启动器事务回滚。服务端按 **Cloudflare Workers Free + D1 Free** 设计，升级包放 GitHub 公共仓库 Releases，不依赖自定义域名、VPS、R2 或付费套餐。
 
-> **当前发行状态（2026-12-22）**：授权 API 已部署在 Cloudflare Workers + D1，正式 Windows **1.1.1** 安装包与自更新资产发布在本仓库的公开 Releases。客户端生产地址为 `https://zero-toolbox-auth.xiaoxiaofei530.workers.dev`，升级清单的签名信任根固定在正式客户端构建中。源码默认仍是占位配置；自己部署时请换成自己的 D1、密钥与仓库。
+> **当前发行状态（2026-12-22）**：授权 API 已部署在 Cloudflare Workers + D1，并已升级为支持**有限期与永久许可**的版本（Worker `0dc31f5d-e24e-4c13-bca9-07e57610e10d`）。独立自包含发卡面板 **1.1.0** 与内置它的生产配置客户端 **1.2.0** 已在本地打包并完成公网实测。**GitHub 公开 Releases 和线上更新清单目前仍是 1.1.1；1.2.0 尚待提交源码并正式发布，不能把本地验证包当作已公开下载的发行版。** 在公开发布 1.2.0 前，不要向使用旧 1.1.1 客户端的客户发放永久卡密；有限期客户不受影响。客户端生产地址为 `https://zero-toolbox-auth.xiaoxiaofei530.workers.dev`，升级清单的签名信任根固定在正式客户端构建中。源码默认仍是占位配置；自己部署时请换成自己的 D1、密钥与仓库。
 
 完整的公开、设备端和管理端接口、字段限制、错误语义、签名规范及发布命令见 [API 参考](docs/API.md)。
 
@@ -15,6 +15,7 @@ Windows 客户端授权与自更新底座：卡密激活、服务器到期校验
 | 启动器 | `client/ZeroToolbox.Launcher` | 首次解压包自举；启动正常版本；上次更新中断时回滚 |
 | 授权服务 | `server/worker` | TypeScript Worker；`/api/activate`、`/api/check`、`/api/update` 与管理接口 |
 | 运营工具 | `ops/ZeroToolbox.Ops` | 生成密钥、签名清单、注册版本、生成卡密、查询/解绑/撤销 |
+| 管理员发卡面板 | `ops/ZeroToolbox.IssuerPanel` | 独立 WPF 入口；只生成新卡密并原子交付一次性明文 CSV，不保存历史 |
 | 发布脚本 | `ops/scripts` | 构建 Windows 包、生成校验值、登记签名版本；可选 GitHub 发布 |
 
 这是授权底座，不包含具体行业的业务功能、Web 管理后台、支付/自动发卡、离线宽限或绕过 Windows 原生依赖的“绝对防破解”。把业务窗体接到授权成功后即可复用整套卡密与更新链路。
@@ -23,7 +24,7 @@ Windows 客户端授权与自更新底座：卡密激活、服务器到期校验
 
 - **卡密只存派生值**：卡密为 128-bit 随机数，服务端 D1 只保存 `HMAC-SHA256(CARD_HASH_PEPPER, 卡密)`；明文只在生成响应中出现一次，由 Ops 写入交付 CSV。交付后应把 CSV 放进加密存储并在发卡后删除。
 - **设备令牌只存派生值**：激活返回随机设备令牌，服务端只保存 `HMAC-SHA256(TOKEN_HASH_PEPPER, 令牌)`。Windows 客户端用当前用户 DPAPI 加密令牌；元数据中不保存明文令牌。
-- **到期以服务器 UTC 为准**：首次成功激活写 `activated_at/expires_at`；以后校验只读该到期时间。解绑换机**不重置到期时间**，撤销不可恢复。重复用已绑定卡密激活返回 `already_bound`。
+- **有限期以服务器 UTC 为准，永久显式标记**：有限卡密首次成功激活写 `activated_at/expires_at`，以后校验只读该到期时间，解绑换机**不重置到期时间**。永久卡密存储 `is_permanent=1`，激活、解绑重绑和校验均保持 `expires_at:null`、`permanent:true`，不依赖遥远年份或本机时钟。两类卡密都可被管理员撤销且撤销不可恢复；重复用已绑定卡密激活返回 `already_bound`。
 - **管理接口隔离**：所有 `/api/admin/*` 需 `Authorization: Bearer <ADMIN_TOKEN>`；管理令牌和 pepper 至少 32 随机字节，放本机密码管理器或 Cloudflare secrets，不写进源码、截图或 Git。
 - **更新不可伪造**：发布清单用离线 ECDSA P-256 私钥签名；客户端与 Worker 两端验签。主客户端只信任构建时注入的公钥，不信任服务器临时换钥。清单签名绑定 version、URL、大小、SHA-256、最低版本、强制标记等全部字段。
 - **下载失败即拒绝**：只允许 HTTPS 与批准的 GitHub Releases 前缀；校验实际大小与 SHA-256；中断/不匹配的临时包删除。ZIP 解压有路径穿越与体积限制。
@@ -42,20 +43,20 @@ npm ci
 Copy-Item .dev.vars.example .dev.vars
 # 编辑 .dev.vars，把示例值换成随机 ADMIN_TOKEN / PEPPER 和你的公钥。
 
-# 2) 本地 D1 建表。删除 .wrangler\state 后也要重新执行本步。
-node_modules\.bin\wrangler.cmd d1 execute zero-toolbox-db --local --file=migrations/0001_init.sql
+# 2) 本地 D1 建表并按文件名顺序应用全部迁移。删除 .wrangler\state 后也要重新执行。
+node_modules\.bin\wrangler.cmd d1 migrations apply zero-toolbox-db --local
 
 # 3) 启动本地 Worker（另开终端保持运行）
 node_modules\.bin\wrangler.cmd dev --local --ip 127.0.0.1 --port 8787
 ```
 
-另一终端，从 `ZeroToolbox` 目录构建并运行 C# 自测（45 项）：
+另一终端，从 `ZeroToolbox` 目录构建并运行客户端自测（79 项）：
 
 ```powershell
 dotnet run --project client\ZeroToolbox.Tests\ZeroToolbox.Tests.csproj -c Release
 ```
 
-自测覆盖 semver、ECDSA 验签/篡改、DPAPI、下载摘要、自检切换、回滚、路径穿越等。它们是离线/隔离临时目录测试，不连接生产资源。
+自测覆盖 semver、ECDSA 验签/篡改、DPAPI、下载摘要、自检切换、回滚、路径穿越，以及有限/永久许可的客户端解析、撤销拒绝、状态清理和兼容边界。它们是离线/隔离临时目录测试，不连接生产资源。Worker 用 `npm run check` 做 TypeScript 类型检查；接口行为另由本地 Wrangler/D1 和真实客户端联调验证。
 
 ### 本地联调操作顺序
 
@@ -77,8 +78,11 @@ dotnet run --project ops\ZeroToolbox.Ops\ZeroToolbox.Ops.csproj -c Release -- ke
 ```powershell
 $ops = 'dist\tools\ops\ZeroToolbox.Ops.dll' # register/build 后生成；也可 dotnet run 调同样命令
 dotnet run --project ops\ZeroToolbox.Ops\ZeroToolbox.Ops.csproj -- generate-cards --api http://127.0.0.1:8787 --admin-token-file ..\.secrets\admin-token.txt --count 2 --duration-days 30 --out ..\.secrets\cards.csv
+dotnet run --project ops\ZeroToolbox.Ops\ZeroToolbox.Ops.csproj -- generate-cards --api http://127.0.0.1:8787 --admin-token-file ..\.secrets\admin-token.txt --count 1 --permanent --out ..\.secrets\cards-permanent.csv
 dotnet run --project ops\ZeroToolbox.Ops\ZeroToolbox.Ops.csproj -- list-licenses --api http://127.0.0.1:8787 --admin-token-file ..\.secrets\admin-token.txt
 ```
+
+`--permanent` 与 `--duration-days` 互斥；永久卡密不需要伪造天数。两种交付 CSV 都沿用 `id,card_code,duration_seconds` 三列表头，有限行第三列为整数秒，永久行写 UTF-8 文本 `永久`。管理端用显式布尔列识别永久，不通过解析这一文本列判断授权状态。
 
 本地联调包运行示例（用 `build-release.ps1 -AllowLoopbackDevelopment` 构建，固定连接 `http://127.0.0.1:8787`，不能作为公网发行物；正式包默认连接生产 API）：
 
@@ -109,7 +113,7 @@ C:\Temp\ZeroToolbox-demo\ZeroToolbox.exe --cli activate --api http://127.0.0.1:8
 
 1. 注册或登录 Cloudflare 免费账号，安装并登录 Wrangler：`npx wrangler login`。不要修改已有域名、DNS、Zone 或绑定自定义域名。
 2. 创建 D1：`wrangler d1 create zero-toolbox-db`。把返回的真实 `database_id` 写入 `server/worker/wrangler.jsonc`；本地假 UUID 不能用于远端。
-3. 对远端库执行迁移：`wrangler d1 migrations apply zero-toolbox-db --remote`，或 `wrangler d1 execute zero-toolbox-db --remote --file=migrations/0001_init.sql`。
+3. 对远端库执行所有待应用迁移：`wrangler d1 migrations apply zero-toolbox-db --remote`。全新库会依次应用 `0001_init.sql` 和 `0002_perpetual_licenses.sql`；已有 1.1.1 的库只会补上永久许可字段。不要绕过迁移记录直接重复执行旧 SQL 来替代升级。
 4. 生成并保管密钥：私钥只留本机受控备份；公钥可公开。至少生成 32 字节随机值的 `ADMIN_TOKEN`、`CARD_HASH_PEPPER`、`TOKEN_HASH_PEPPER`，分别设置：
    `wrangler secret put ADMIN_TOKEN`、`wrangler secret put CARD_HASH_PEPPER`、`wrangler secret put TOKEN_HASH_PEPPER`、`wrangler secret put RELEASE_PUBLIC_KEY_SPKI_B64`。
    将 `wrangler.jsonc` 的 `vars.RELEASE_URL_PREFIX` 改成真实 `https://github.com/OWNER/REPO/releases/download/`；`RELEASE_PLATFORM` 保持 `win-x64`。若把 URL 前缀设为 secret，则同时删掉示例 vars，避免混淆。
@@ -162,3 +166,44 @@ dotnet run --project ops\ZeroToolbox.Ops -- withdraw --api https://...workers.de
 ## 6. 目录约定
 
 `dist/`、`bin/`、`obj/`、Worker `node_modules`/`.wrangler`、`.dev.vars` 与证书/密钥/卡密 CSV 已被 `.gitignore` 排除。更详细的命令请运行 `ZeroToolbox.Ops --help`（无参数输出命令列表）或查看 `ops/scripts` 参数定义。
+
+## 7. 管理员发卡面板 1.1.0
+
+`ops\ZeroToolbox.IssuerPanel` 是按选定方案 3 实现的独立 WPF 桌面入口，仅管理员本人使用，固定调用现有正式 Worker 的 `/api/admin/cards`。它不增加 Worker 接口，不保存数据库或卡密历史，也没有客户注册、充值、版本回滚等无关按钮。
+
+- 管理员凭据只通过文件选择器选路径；面板把路径、数量、有效期和随机暂存输出路径交给独立隐藏 Ops 子进程。面板不读取或显示凭据，不显示卡密、设备令牌或 Ops 原始输出。
+- 数量 `1–500`；有效期可点 `7 / 30 / 90 / 365` 天预设、输入自定义整数 `1–36500` 天，或选“永久”。永久与天数互斥，选中永久时不发送天数；手工输入天数会取消固定预设和永久的选中状态。“永久”表示永不过期，但仍绑定设备并可由管理员撤销。
+- CSV 必须是完整路径、`.csv` 扩展名、已有且可访问目录下的未占用名称，不能等于管理员凭据文件。同名文件或目录拒绝覆盖；预检失败不发网络请求，修改参数会清除旧的失败或成功态。
+- 成功才显示本次数量、有效期、CSV 路径与“打开所在文件夹”。右侧只有等待、生成中、成功、错误四态；对话框、工具栏与活动栏沿用同一套蓝白、暖黄、绿色语义。
+- 发卡沿用 Ops 的明文一次性返回语义。卡片明文先写到目标目录的 `.zerotoolbox-*.pending`，返回数量/有效期/路径核对一致且文件非空后，用不覆盖的原子改名放到所选 CSV；永久请求只接受带永久标记的回执，有限请求只接受匹配的整数秒。服务失败清理暂存，冲突时不覆盖原目标。若结果未知或目标被抢占，界面会提示先核实；已成功生成但未交付的卡密不会自动撤销。
+
+运行源码版本（需 .NET 10 SDK）：
+
+```powershell
+dotnet run --project ops\ZeroToolbox.IssuerPanel\ZeroToolbox.IssuerPanel.csproj -c Release
+```
+
+验证发卡参数、暂存、错误映射、并发不覆盖及真实 Ops 子进程握手/超时：
+
+```powershell
+dotnet run --project ops\ZeroToolbox.IssuerPanel.Tests\ZeroToolbox.IssuerPanel.Tests.csproj -c Release
+```
+
+测试项目是普通控制台断言套件（无第三方测试框架）；永久选项后的实测结果为 `passed=22 failed=0`，覆盖永久/有限回执隔离、矛盾回执拒绝、原子不覆盖和真实 Ops 进程握手。另用 Release 实机 WPF/UIAutomation 验证了参数联动、错误自动清除、并发禁用控件、本地实际 Worker 进程发卡，以及最终自包含面板向正式 Worker 发放永久卡密。永久卡密需要配套 Worker/D1 迁移和 1.2.0 或更新客户端；旧 Worker 不认识永久请求，旧 1.1.1 客户端会把永久响应中的空到期时间判为无效，不能混用。
+
+重新生成可分发版本：
+
+```powershell
+pwsh -File ops\scripts\build-issuer-panel.ps1
+```
+
+脚本发布两个 `win-x64`、自包含、单文件（启用压缩，首次启动解包到临时目录）的可执行程序，自动带上 .NET Runtime 的 `LICENSE.txt` 和 `ThirdPartyNotices.txt`，并生成校验文件。输出位于 `dist\issuer-panel\ZeroToolbox-IssuerPanel-1.1.0-win-x64\`；分发包为 `dist\deliverables\ZeroToolbox-IssuerPanel-1.1.0-win-x64.zip`，校验值在旁边的 `.sha256.txt`。用户解压后保留 `ops` 子目录，双击 `ZeroToolbox.IssuerPanel.exe`；面板在标准构建目录仍通过本项目 SDK 的 `dotnet.exe` 启动 Ops DLL，只有完整发布目录才直接启动自带运行时的 `ops\ZeroToolbox.Ops.exe`。发布包未做 Authenticode 代码签名，不应宣称已签名；管理员令牌、生产密钥与客户明文 CSV 均未打入包内。
+
+### 永久许可上线实测（2026-12-22）
+
+- 生产 D1 在导出备份后应用了 `0002_perpetual_licenses.sql`，Worker 新版本部署成功。没有修改已有域名、DNS、Zone 或付费配置。卡密摘要、设备令牌摘要、签名私钥、管理员令牌均未随源码或发卡面板交付。
+- 最终自包含面板（包内 SHA-256 `445f3d7fd93a5103f07aa450a8fa510739ed7faa8fdad15240dba93f43af3a7d`）通过真实界面选择“永久”，一次生成 1 张永久卡密，交付 CSV 的 `duration_seconds` 为 `永久`，未产生天数后缀或任何明文预览。界面实测截图见 `dist\deliverables\IssuerPanel-1.1.0-permanent.png` 和 `IssuerPanel-1.1.0-production-success.png`。
+- 仅本机使用的官方 1.2.0 构建（ZIP 217567 字节，SHA-256 `c9ca0cf5991ba4dc4ec55618d49ff2200b8cf932abd1a922ac35708089bff2eb`）嵌入正式 API 与更新公钥。无需覆盖 API 地址即可激活上述卡密：返回 `license.permanent:true`、`expires_at:null`；新进程重启校验仍为 `active`。同一卡密在第二设备激活被拒绝（`already_bound`），未写出设备令牌。
+- 通过最终发布包内的自包含 Ops 解绑后，旧设备下一次校验立即返回 `invalid_token` 并清掉本地 DPAPI 令牌。原卡密重新绑定到新设备后，许可证 ID 与首次 `activated_at` 保持不变，`expires_at` 仍为 `null`、`permanent:true`，新进程校验通过。随后管理员撤销，已绑定设备校验立即返回 `license_revoked`、退出码非 0 并清理本地令牌。
+- 兼容回归：升级后的 Worker 向公开的旧版正式 1.1.1 客户端发放一张 1 天有限期测试卡，旧客户端激活与新进程校验均成功，仍按固定 UTC 到期；管理员撤销后旧客户端正确拒绝。上述生产永久卡与有限期测试卡均已撤销，测试明文 CSV、DPAPI 状态与临时目录已清理。
+- **公开发行尚差一步**：`dist\releases\1.2.0` 的两个 ZIP 是本地验证构建。源码改动尚未提交/推送，GitHub 上没有 `v1.2.0` Release，也尚未调用 `register-release.ps1`，所以线上 `/api/update` 仍推荐 1.1.1。正式公开时需提交并推送源码，再以该提交为 `-TargetCommit` 运行 `publish-release.ps1 -Version 1.2.0 ... -MinVersion 1.0.0`；发布前不要交付仅适用于永久客户的发卡面板作为“开箱即用”的公开整套方案。

@@ -10,7 +10,8 @@ public sealed record LocalLicenseState(
     string? Status,
     string? ExpiresAt,
     string? ActivatedAt,
-    string? LastVerifiedAt);
+    string? LastVerifiedAt,
+    bool Permanent = false);
 
 public sealed class LocalStore
 {
@@ -73,6 +74,7 @@ public sealed class LocalStore
         {
             LicenseId = license.Id, Status = license.Status, ExpiresAt = license.ExpiresAt,
             ActivatedAt = license.ActivatedAt, LastVerifiedAt = DateTimeOffset.UtcNow.ToString("O"),
+            Permanent = license.Permanent,
         });
     }
 
@@ -82,7 +84,7 @@ public sealed class LocalStore
         SaveState(s with
         {
             LicenseId = license.Id, Status = license.Status, ExpiresAt = license.ExpiresAt,
-            LastVerifiedAt = DateTimeOffset.UtcNow.ToString("O"),
+            LastVerifiedAt = DateTimeOffset.UtcNow.ToString("O"), Permanent = license.Permanent,
         });
     }
 }

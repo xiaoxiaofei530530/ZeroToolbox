@@ -7,7 +7,7 @@ using ZeroToolbox.Core;
 
 namespace ZeroToolbox.Tests;
 
-internal static class Program
+internal static partial class Program
 {
     private static int _passed;
     private static int _failed;
@@ -33,6 +33,7 @@ internal static class Program
             TestSemVer();
             TestSignatures();
             TestLocalStore();
+            await TestLicenseServiceAsync();
             await TestDownloaderAsync();
             await TestInstallerAndRecoveryAsync();
             Console.WriteLine($"RESULT passed={_passed} failed={_failed}");

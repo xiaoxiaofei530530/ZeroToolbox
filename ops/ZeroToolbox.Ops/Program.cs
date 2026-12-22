@@ -139,23 +139,77 @@ internal static class Program
     private static async Task GenerateCards(Dictionary<string, string?> a)
     {
         var count = int.Parse(a.GetValueOrDefault("count") ?? "1");
-        var days = int.Parse(a.GetValueOrDefault("duration-days") ?? throw new ArgumentException("需要 --duration-days。"));
-        var response = await AdminPostRaw(a, "api/admin/cards", JsonSerializer.Serialize(new { count, duration_days = days }, WireJson.Options));
+        var permanentFlag = a.TryGetValue("permanent", out var permanentValue);
+        if (permanentFlag && permanentValue is not ("true" or "false"))
+            throw new ArgumentException("--permanent 不接受其他值；请单独使用 --permanent。");
+        var permanent = permanentFlag && permanentValue == "true";
+        if (permanent && a.ContainsKey("duration-days"))
+            throw new ArgumentException("永久卡密不能同时指定 --duration-days。");
+        int? days = null;
+        if (!permanent)
+            days = int.Parse(a.GetValueOrDefault("duration-days") ?? throw new ArgumentException("需要 --duration-days，或使用 --permanent。"));
+        var requestBody = permanent
+            ? JsonSerializer.Serialize(new { count, permanent = true }, WireJson.Options)
+            : JsonSerializer.Serialize(new { count, duration_days = days!.Value }, WireJson.Options);
+        var response = await AdminPostRaw(a, "api/admin/cards", requestBody);
         using var doc = JsonDocument.Parse(response);
+        var root = doc.RootElement;
+        if (root.ValueKind != JsonValueKind.Object
+            || !root.TryGetProperty("ok", out var ok) || ok.ValueKind != JsonValueKind.True
+            || !root.TryGetProperty("cards", out var cardsElement) || cardsElement.ValueKind != JsonValueKind.Array)
+            throw new InvalidDataException("发卡响应缺少成功标志或卡密列表。");
+        if (permanent)
+        {
+            if (!root.TryGetProperty("permanent", out var rootPermanent) || rootPermanent.ValueKind != JsonValueKind.True
+                || !root.TryGetProperty("duration_seconds", out var rootDuration) || rootDuration.ValueKind != JsonValueKind.Null)
+                throw new InvalidDataException("永久发卡响应与请求不一致；未写出交付文件。");
+        }
+        else if (root.TryGetProperty("permanent", out var rootPermanent) && rootPermanent.ValueKind != JsonValueKind.False)
+        {
+            throw new InvalidDataException("有限期发卡响应被标记为永久；未写出交付文件。");
+        }
+        var actualCount = cardsElement.GetArrayLength();
+        if (actualCount != count) throw new InvalidDataException("发卡响应张数与请求不一致；未写出交付文件。");
+
         var outPath = Path.GetFullPath(Required(a, "out"));
         Directory.CreateDirectory(Path.GetDirectoryName(outPath)!);
         var sb = new StringBuilder("id,card_code,duration_seconds\n");
         var written = 0;
-        foreach (var c in doc.RootElement.GetProperty("cards").EnumerateArray())
+        foreach (var c in cardsElement.EnumerateArray())
         {
-            sb.Append(c.GetProperty("id").GetString()).Append(',')
-              .Append(c.GetProperty("code").GetString()).Append(',')
-              .Append(c.GetProperty("duration_seconds").GetInt64()).Append('\n');
+            if (c.ValueKind != JsonValueKind.Object
+                || !c.TryGetProperty("id", out var idElement) || idElement.ValueKind != JsonValueKind.String
+                || !c.TryGetProperty("code", out var codeElement) || codeElement.ValueKind != JsonValueKind.String
+                || !c.TryGetProperty("permanent", out var cardPermanent)
+                || !c.TryGetProperty("duration_seconds", out var cardDuration))
+                throw new InvalidDataException("发卡响应中的卡密条目格式无效；未写出交付文件。");
+            var id = idElement.GetString();
+            var code = codeElement.GetString();
+            if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(code)
+                || id.IndexOfAny(new[] { ',', '\r', '\n' }) >= 0 || code.IndexOfAny(new[] { ',', '\r', '\n' }) >= 0)
+                throw new InvalidDataException("发卡响应中的卡密条目含有无效字符；未写出交付文件。");
+            if (permanent)
+            {
+                if (cardPermanent.ValueKind != JsonValueKind.True || cardDuration.ValueKind != JsonValueKind.Null)
+                    throw new InvalidDataException("卡密有效期与永久请求不一致；未写出交付文件。");
+                sb.Append(id).Append(',').Append(code).Append(",永久\n");
+            }
+            else
+            {
+                if (cardPermanent.ValueKind != JsonValueKind.False
+                    || cardDuration.ValueKind != JsonValueKind.Number || !cardDuration.TryGetInt64(out var seconds)
+                    || seconds <= 0)
+                    throw new InvalidDataException("卡密有效期与有限期请求不一致；未写出交付文件。");
+                sb.Append(id).Append(',').Append(code).Append(',').Append(seconds).Append('\n');
+            }
             written++;
         }
         // Plaintext codes are returned by the server exactly once. This is the one-time handoff file.
         File.WriteAllText(outPath, sb.ToString(), new UTF8Encoding(false));
-        Console.WriteLine(JsonSerializer.Serialize(new { ok = true, count = written, duration_days = days, plaintext_file = outPath, warning = "卡密明文仅保存在此交付文件；请立即转入安全发放渠道，勿提交到 Git。" }, WireJson.Options));
+        const string warning = "卡密明文仅保存在此交付文件；请立即转入安全发放渠道，勿提交到 Git。";
+        Console.WriteLine(permanent
+            ? JsonSerializer.Serialize(new { ok = true, count = written, duration_seconds = (long?)null, permanent = true, validity = "permanent", plaintext_file = outPath, warning }, WireJson.Options)
+            : JsonSerializer.Serialize(new { ok = true, count = written, duration_days = days!.Value, plaintext_file = outPath, warning }, WireJson.Options));
     }
 
     private static async Task AdminGet(Dictionary<string, string?> a, string path)

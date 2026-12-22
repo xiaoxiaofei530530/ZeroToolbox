@@ -179,7 +179,9 @@ public sealed class MainForm : Form
     {
         _status.ForeColor = Color.FromArgb(21, 128, 61);
         _status.Text = prefix;
-        _expiry.Text = $"许可证 {license.Id[..Math.Min(8, license.Id.Length)]}…  ·  到期 {license.ExpiresAt}";
+        _expiry.Text = license.Permanent
+            ? $"许可证 {license.Id[..Math.Min(8, license.Id.Length)]}…  ·  永久有效"
+            : $"许可证 {license.Id[..Math.Min(8, license.Id.Length)]}…  ·  到期 {license.ExpiresAt}";
         _verify.Enabled = true;
     }
 

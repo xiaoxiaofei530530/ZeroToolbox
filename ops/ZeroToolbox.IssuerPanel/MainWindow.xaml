@@ -1,0 +1,682 @@
+<Window x:Class="ZeroToolbox.IssuerPanel.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:ZeroToolbox.IssuerPanel.ViewModels"
+        Title="ZeroToolbox 发卡中心"
+        Width="1108" Height="735"
+        MinWidth="1108" MaxWidth="1108" MinHeight="735" MaxHeight="735"
+        WindowStartupLocation="CenterScreen"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        ResizeMode="NoResize" ShowInTaskbar="True"
+        UseLayoutRounding="True" SnapsToDevicePixels="True"
+        FontFamily="Microsoft YaHei UI"
+        TextOptions.TextFormattingMode="Ideal"
+        TextOptions.TextRenderingMode="Grayscale">
+  <Border x:Name="RootShell" CornerRadius="30" ClipToBounds="True">
+    <Grid>
+      <!-- Warm-to-ice studio backdrop. -->
+      <Border CornerRadius="28">
+        <Border.Background>
+          <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#FFF9ED" Offset="0"/>
+            <GradientStop Color="#F2F7FC" Offset="0.30"/>
+            <GradientStop Color="#EAF3FB" Offset="0.68"/>
+            <GradientStop Color="#EDF7FF" Offset="1"/>
+          </LinearGradientBrush>
+        </Border.Background>
+      </Border>
+      <Ellipse Width="390" Height="390" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="-175,0,0,-205" IsHitTestVisible="False">
+        <Ellipse.Fill>
+          <RadialGradientBrush GradientOrigin="0.5,0.5" Center="0.5,0.5" RadiusX="0.5" RadiusY="0.5">
+            <GradientStop Color="#99FFD180" Offset="0"/>
+            <GradientStop Color="#55FFE0AA" Offset="0.46"/>
+            <GradientStop Color="#00FFE9BB" Offset="1"/>
+          </RadialGradientBrush>
+        </Ellipse.Fill>
+      </Ellipse>
+      <Ellipse Width="430" Height="430" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-235,-170,0" IsHitTestVisible="False">
+        <Ellipse.Fill>
+          <RadialGradientBrush GradientOrigin="0.5,0.5" Center="0.5,0.5" RadiusX="0.5" RadiusY="0.5">
+            <GradientStop Color="#88CCE5FF" Offset="0"/>
+            <GradientStop Color="#44D8E9FF" Offset="0.55"/>
+            <GradientStop Color="#00E5F2FF" Offset="1"/>
+          </RadialGradientBrush>
+        </Ellipse.Fill>
+      </Ellipse>
+
+      <Grid>
+        <Grid.RowDefinitions>
+          <RowDefinition Height="67"/>
+          <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- Compact chrome: brand, formal-environment capsule, window controls. -->
+        <Grid x:Name="TopBar" Grid.Row="0" Background="Transparent" MouseLeftButtonDown="HeaderArea_MouseLeftButtonDown">
+          <Grid Margin="24,0,24,0">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Left">
+              <Border Width="43" Height="43" CornerRadius="14" Background="{StaticResource Brush.Brand}">
+                <Border.Effect>
+                  <DropShadowEffect BlurRadius="17" Direction="270" Opacity="0.28" ShadowDepth="6" Color="#135EDC" RenderingBias="Quality"/>
+                </Border.Effect>
+                <Viewbox Width="28" Height="28">
+                  <Canvas Width="24" Height="24">
+                    <Path Data="{StaticResource Icon.TicketOutline}" Stroke="#FFFFFF" StrokeThickness="1.7" StrokeLineJoin="Round" Fill="Transparent"/>
+                    <Path Data="{StaticResource Icon.TicketPerforation}" Stroke="#D5E9FF" StrokeThickness="1.25" StrokeDashArray="1.0 1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                    <Ellipse Canvas.Left="7.62" Canvas.Top="10.15" Width="3.16" Height="3.16" Fill="#FFFFFF"/>
+                    <Path Data="{StaticResource Icon.LogoStem}" Fill="#FFFFFF"/>
+                  </Canvas>
+                </Viewbox>
+              </Border>
+              <TextBlock Margin="13,0,0,0" VerticalAlignment="Center" FontSize="23.5" FontWeight="ExtraBold" Foreground="#102542">
+                <Run Text="ZeroToolbox "/><Run Text="发卡中心"/>
+              </TextBlock>
+              <Border Margin="10,0,0,0" Height="24" VerticalAlignment="Center" Padding="10,0,9,0" CornerRadius="11" Background="#DFF0FF" BorderBrush="#C3DDF8" BorderThickness="1">
+                <TextBlock Text="仅运维使用" FontSize="10.3" FontWeight="Bold" Foreground="#2B6BCB" VerticalAlignment="Center"/>
+              </Border>
+            </StackPanel>
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+              <Border Height="30" VerticalAlignment="Center" Padding="13,0,13,0" CornerRadius="15" Background="#FDFEFF" BorderBrush="#CFE0F5" BorderThickness="1">
+                <Border.Effect>
+                  <DropShadowEffect BlurRadius="7" Direction="270" Opacity="0.08" ShadowDepth="2" Color="#426AA5" RenderingBias="Quality"/>
+                </Border.Effect>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                  <Ellipse Width="7" Height="7" Fill="#178BFF" VerticalAlignment="Center"/>
+                  <TextBlock Text="正式环境" Margin="7,0,0,0" FontSize="11" FontWeight="Bold" Foreground="#165BD0" VerticalAlignment="Center"/>
+                </StackPanel>
+              </Border>
+              <StackPanel Orientation="Horizontal" Margin="8,0,0,0" VerticalAlignment="Center">
+                <Button x:Name="MinimizeButton" Style="{StaticResource Button.ChromeMin}" Click="MinimizeButton_Click" ToolTip="最小化" AutomationProperties.Name="最小化窗口">
+                  <Path Data="M0,0 H10" Width="10" Height="1" Stroke="#3D65E7" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                </Button>
+                <Button x:Name="CloseButton" Margin="8,0,0,0" Style="{StaticResource Button.ChromeClose}" Click="CloseButton_Click" ToolTip="关闭" AutomationProperties.Name="关闭发卡中心">
+                  <Viewbox Width="12" Height="12">
+                    <Path Data="{StaticResource Icon.Close}" Stroke="#E15A5A" StrokeThickness="2.15" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                  </Viewbox>
+                </Button>
+              </StackPanel>
+            </StackPanel>
+          </Grid>
+        </Grid>
+
+        <!-- Selected Direction 3: warm rail | ice-white ticket | cool activity rail. -->
+        <Grid Grid.Row="1" Margin="24,10,24,12">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="240"/>
+            <ColumnDefinition Width="16"/>
+            <ColumnDefinition Width="488"/>
+            <ColumnDefinition Width="16"/>
+            <ColumnDefinition Width="300"/>
+          </Grid.ColumnDefinitions>
+
+          <!-- LEFT RAIL -->
+          <Grid Grid.Column="0">
+            <Grid.RowDefinitions>
+              <RowDefinition Height="143"/>
+              <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <Border Grid.Row="0" CornerRadius="25" Background="{StaticResource Brush.WarmAuthorization}" BorderBrush="#80FFFFFF" BorderThickness="1">
+              <Border.Effect>
+                <DropShadowEffect BlurRadius="22" Direction="270" Opacity="0.17" ShadowDepth="7" Color="#B98635" RenderingBias="Quality"/>
+              </Border.Effect>
+              <Grid Margin="19,15,17,14">
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="36"/>
+                  <RowDefinition Height="Auto"/>
+                  <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <Grid Grid.Row="0">
+                  <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Viewbox Width="32" Height="32">
+                      <Canvas Width="24" Height="24">
+                        <Path Data="{StaticResource Icon.Shield}" Fill="#6BFFFFFF" Stroke="#AC7526" StrokeThickness="1.55" StrokeLineJoin="Round"/>
+                        <Path Data="{StaticResource Icon.CheckSmall}" Stroke="#AC7526" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Canvas.Left="6.2" Canvas.Top="6.3" Width="12" Height="12" Stretch="Uniform"/>
+                      </Canvas>
+                    </Viewbox>
+                    <TextBlock Text="发卡授权状态" Margin="8,0,0,0" VerticalAlignment="Center" FontSize="11.5" FontWeight="Bold" Foreground="#855117"/>
+                  </StackPanel>
+                  <TextBlock Text="A U T H O R I Z A T I O N" HorizontalAlignment="Right" VerticalAlignment="Center" FontFamily="Segoe UI" FontSize="6.6" FontWeight="Bold" Foreground="#A17A49"/>
+                </Grid>
+                <TextBlock Grid.Row="1" Text="管理员已验证" Margin="0,5,0,0" FontSize="25.5" FontWeight="ExtraBold" Foreground="#3D2914"/>
+                <Border Grid.Row="2" Height="24" Margin="0,4,0,0" HorizontalAlignment="Left" VerticalAlignment="Center" Padding="9,0,9,0" CornerRadius="10" Background="#66FFFFFF" BorderBrush="#5CFFFFFF" BorderThickness="1">
+                  <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Ellipse Width="5.5" Height="5.5" Fill="#10A982" VerticalAlignment="Center"/>
+                    <TextBlock Text="仅限管理员本人使用" Margin="5,0,0,0" FontSize="9.6" FontWeight="Bold" Foreground="#236D5C" VerticalAlignment="Center"/>
+                  </StackPanel>
+                </Border>
+              </Grid>
+            </Border>
+
+            <Border Grid.Row="1" Margin="0,11,0,0" CornerRadius="29" Background="{StaticResource Brush.WarmNotice}" BorderBrush="#9CFFFFFF" BorderThickness="1.2">
+              <Border.Effect>
+                <DropShadowEffect BlurRadius="28" Direction="270" Opacity="0.19" ShadowDepth="9" Color="#B77824" RenderingBias="Quality"/>
+              </Border.Effect>
+              <Grid Margin="20,18,19,16">
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="34"/>
+                  <RowDefinition Height="Auto"/>
+                  <RowDefinition Height="Auto"/>
+                  <RowDefinition Height="Auto"/>
+                  <RowDefinition Height="Auto"/>
+                  <RowDefinition Height="*"/>
+                  <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <StackPanel Grid.Row="0" Orientation="Horizontal" VerticalAlignment="Center">
+                  <Border Width="31" Height="31" CornerRadius="10" Background="#F6B443">
+                    <Border.Effect>
+                      <DropShadowEffect BlurRadius="10" Direction="270" Opacity="0.20" ShadowDepth="3" Color="#C7801A" RenderingBias="Quality"/>
+                    </Border.Effect>
+                    <Viewbox Width="18" Height="18">
+                      <Path Data="{StaticResource Icon.Warning}" Stroke="#FFFFFF" StrokeThickness="1.8" Fill="Transparent" StrokeLineJoin="Round"/>
+                    </Viewbox>
+                  </Border>
+                  <TextBlock Text="安全提醒" Margin="9,0,0,0" VerticalAlignment="Center" FontSize="13.5" FontWeight="ExtraBold" Foreground="#764A1B"/>
+                </StackPanel>
+                <TextBlock Grid.Row="0" Text="O N E - T I M E" HorizontalAlignment="Right" VerticalAlignment="Center" FontFamily="Segoe UI" FontSize="6.6" FontWeight="Bold" Foreground="#A1743F"/>
+
+                <!-- Original one-time ticket-and-lock illustration. -->
+                <Grid Grid.Row="1" Height="128" Margin="0,5,0,0" HorizontalAlignment="Center" Width="184">
+                  <Ellipse Width="130" Height="130" Opacity="0.9">
+                    <Ellipse.Fill>
+                      <RadialGradientBrush GradientOrigin="0.5,0.5" Center="0.5,0.5" RadiusX="0.5" RadiusY="0.5">
+                        <GradientStop Color="#B3FFFFFF" Offset="0"/>
+                        <GradientStop Color="#7AFFFFFF" Offset="0.62"/>
+                        <GradientStop Color="#00FFFFFF" Offset="1"/>
+                      </RadialGradientBrush>
+                    </Ellipse.Fill>
+                  </Ellipse>
+                  <Ellipse Width="110" Height="110" Stroke="#D5A14C" StrokeThickness="1" Opacity="0.52"/>
+                  <Ellipse Width="97" Height="97" Stroke="#D5A14C" StrokeThickness="1.1" StrokeDashArray="1.2 2.6" Opacity="0.52"/>
+                  <Ellipse Width="150" Height="103" Stroke="#F0BA60" StrokeThickness="1.15" StrokeDashArray="1.6 3.8" Opacity="0.72">
+                    <Ellipse.RenderTransform>
+                      <RotateTransform Angle="-19" CenterX="75" CenterY="51.5"/>
+                    </Ellipse.RenderTransform>
+                  </Ellipse>
+                  <Ellipse Width="7" Height="7" Fill="#F8AF39" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,-39,22,0"/>
+                  <Ellipse Width="4" Height="4" Fill="#FFF4D1" Stroke="#EAB354" StrokeThickness="1" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="26,17,0,0"/>
+                  <Ellipse Width="88" Height="88" Fill="{StaticResource Brush.Orb}" Stroke="#99FFFFFF" StrokeThickness="1.6">
+                    <Ellipse.Effect>
+                      <DropShadowEffect BlurRadius="18" Direction="270" Opacity="0.20" ShadowDepth="6" Color="#C19236" RenderingBias="Quality"/>
+                    </Ellipse.Effect>
+                  </Ellipse>
+                  <Viewbox Width="55" Height="55">
+                    <Canvas Width="64" Height="64">
+                      <Path Data="M8,18 H56 V30.5 A5.5,5.5 0 0 0 56,40.5 V51 H8 V40.5 A5.5,5.5 0 0 0 8,30.5 V18 Z" Fill="#65FFFFFF" Stroke="#B27620" StrokeThickness="2.9" StrokeLineJoin="Round"/>
+                      <Path Data="M46.5,21 V46.3" Stroke="#B27620" StrokeThickness="2.5" StrokeDashArray="1.0 1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                      <Path Data="M23,29.4 V25.6 A3.2,3.2 0 0 1 29.4,25.6 V29.4" Stroke="#AE6B15" StrokeThickness="2.5" Fill="Transparent" StrokeStartLineCap="Round"/>
+                      <Border Canvas.Left="19.5" Canvas.Top="29" Width="13.4" Height="12" CornerRadius="2.5" Background="#FFF8E3" BorderBrush="#AE6B15" BorderThickness="2.15"/>
+                      <Ellipse Canvas.Left="24.1" Canvas.Top="32.6" Width="4.2" Height="4.2" Fill="#AE6B15"/>
+                      <Path Data="M26.2,35.3 V38.5" Stroke="#AE6B15" StrokeThickness="1.8" StrokeStartLineCap="Round"/>
+                    </Canvas>
+                  </Viewbox>
+                </Grid>
+
+                <TextBlock Grid.Row="2" Text="明文只返回一次" HorizontalAlignment="Center" Margin="0,4,0,0" FontSize="22" FontWeight="ExtraBold" Foreground="#603D16"/>
+                <TextBlock Grid.Row="3" Text="请当场保存" HorizontalAlignment="Center" Margin="0,-1,0,0" FontSize="24.5" FontWeight="ExtraBold" Foreground="#C56D0A"/>
+                <TextBlock Grid.Row="4" Margin="0,9,0,0" HorizontalAlignment="Center" FontSize="10.3" LineHeight="18" Foreground="#805927" TextAlignment="Center" TextWrapping="Wrap">明文只交付本次新建的 CSV，不提供&#x0a;任何再次查看入口。</TextBlock>
+
+                <Border Grid.Row="5" Margin="0,12,0,9" VerticalAlignment="Top" CornerRadius="15" Background="#52FFFFFF" BorderBrush="#64FFFFFF" BorderThickness="1" Padding="11,8,9,8">
+                  <StackPanel>
+                    <StackPanel Orientation="Horizontal" Height="21">
+                      <Border Width="12" Height="12" CornerRadius="6" Background="#56BB91" VerticalAlignment="Center">
+                        <Viewbox Width="7" Height="7"><Path Data="{StaticResource Icon.CheckSmall}" Stroke="#FFFFFF" StrokeThickness="2.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Viewbox>
+                      </Border>
+                      <TextBlock Text="仅写入本次新建的 CSV" Margin="7,0,0,0" FontSize="10.2" FontWeight="Bold" Foreground="#775021" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Height="21">
+                      <Border Width="12" Height="12" CornerRadius="6" Background="#E3A340" VerticalAlignment="Center">
+                        <Viewbox Width="7" Height="7"><Path Data="{StaticResource Icon.Close}" Stroke="#FFFFFF" StrokeThickness="2.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/></Viewbox>
+                      </Border>
+                      <TextBlock Text="不提供历史回看或复制" Margin="7,0,0,0" FontSize="10.2" FontWeight="Bold" Foreground="#775021" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Height="21">
+                      <Border Width="12" Height="12" CornerRadius="6" Background="#DE9A34" VerticalAlignment="Center">
+                        <Viewbox Width="7" Height="7"><Path Data="{StaticResource Icon.Close}" Stroke="#FFFFFF" StrokeThickness="2.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/></Viewbox>
+                      </Border>
+                      <TextBlock Text="不写入剪贴板、不自动上传" Margin="7,0,0,0" FontSize="10.2" FontWeight="Bold" Foreground="#775021" VerticalAlignment="Center"/>
+                    </StackPanel>
+                  </StackPanel>
+                </Border>
+
+                <Border Grid.Row="6" Height="29" CornerRadius="12" Background="#66FFFFFF" BorderBrush="#7AFFFFFF" BorderThickness="1" Padding="7,0,7,0">
+                  <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <Viewbox Width="12" Height="12">
+                      <Path Data="{StaticResource Icon.Warning}" Stroke="#97651F" StrokeThickness="1.9" Fill="Transparent" StrokeLineJoin="Round"/>
+                    </Viewbox>
+                    <TextBlock Text="同名 CSV 已存在时拒绝覆盖" Margin="5,0,0,0" FontSize="9.9" FontWeight="Bold" Foreground="#815118" VerticalAlignment="Center"/>
+                  </StackPanel>
+                </Border>
+              </Grid>
+            </Border>
+          </Grid>
+
+          <!-- CENTER: ice-white issuance ticket -->
+          <Border Grid.Column="2" CornerRadius="32" Background="{StaticResource Brush.IceCard}" BorderBrush="#F2FFFFFF" BorderThickness="2">
+            <Border.Effect>
+              <DropShadowEffect BlurRadius="31" Direction="270" Opacity="0.12" ShadowDepth="10" Color="#5074A4" RenderingBias="Quality"/>
+            </Border.Effect>
+            <Grid ClipToBounds="True">
+              <!-- Subtle cool arcs behind the ticket heading. -->
+              <Ellipse Width="274" Height="274" Stroke="#D9ECFA" StrokeThickness="1.4" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-150,-114,0" IsHitTestVisible="False"/>
+              <Ellipse Width="204" Height="204" Stroke="#E4F2FC" StrokeThickness="1.2" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-113,-80,0" IsHitTestVisible="False"/>
+              <Ellipse Width="178" Height="178" Fill="#64E1F2FF" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-110,-67,0" IsHitTestVisible="False"/>
+              <Ellipse Width="18" Height="18" Fill="#ECF5FC" Stroke="#D5EAF9" StrokeThickness="1.2" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-9,84,0,0" IsHitTestVisible="False"/>
+              <Ellipse Width="18" Height="18" Fill="#ECF5FC" Stroke="#D5EAF9" StrokeThickness="1.2" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,84,-9,0" IsHitTestVisible="False"/>
+
+              <Grid Margin="25,23,25,22">
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="Auto"/>
+                  <RowDefinition Height="Auto"/>
+                  <RowDefinition Height="*"/>
+                  <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <Grid Grid.Row="0">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                  </Grid.ColumnDefinitions>
+                  <Border Width="46" Height="46" CornerRadius="15" Background="{StaticResource Brush.TitleBadge}">
+                    <Border.Effect>
+                      <DropShadowEffect BlurRadius="16" Direction="270" Opacity="0.30" ShadowDepth="6" Color="#1565E6" RenderingBias="Quality"/>
+                    </Border.Effect>
+                    <Viewbox Width="30" Height="30">
+                      <Canvas Width="24" Height="24">
+                        <Path Data="{StaticResource Icon.TicketOutline}" Stroke="#FFFFFF" StrokeThickness="1.7" StrokeLineJoin="Round" Fill="Transparent"/>
+                        <Path Data="{StaticResource Icon.TicketPerforation}" Stroke="#D5E9FF" StrokeThickness="1.25" StrokeDashArray="1.0 1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                        <Ellipse Canvas.Left="7.62" Canvas.Top="10.15" Width="3.16" Height="3.16" Fill="#FFFFFF"/>
+                        <Path Data="{StaticResource Icon.LogoStem}" Fill="#FFFFFF"/>
+                      </Canvas>
+                    </Viewbox>
+                  </Border>
+                  <StackPanel Grid.Column="1" Margin="11,0,0,0" VerticalAlignment="Center">
+                    <TextBlock Text="本次发卡单" FontSize="25" FontWeight="ExtraBold" Foreground="#112C50" LineHeight="32"/>
+                    <TextBlock Text="管理员专用 · 当前批次 · 固定正式 Worker" FontSize="10" Foreground="#7089A5" Margin="1,1,0,0"/>
+                  </StackPanel>
+                  <Border x:Name="StatusPill" Grid.Column="2" Height="28" VerticalAlignment="Top" Margin="0,5,0,0" Padding="9,0,9,0" CornerRadius="11" Background="#EAF3FF" BorderBrush="#CAE2FA" BorderThickness="1">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                      <Ellipse x:Name="StatusDot" Width="5.5" Height="5.5" Fill="#1E8BFF" VerticalAlignment="Center"/>
+                      <TextBlock x:Name="StatusText" Text="等待发卡" Margin="5,0,0,0" FontSize="10.5" FontWeight="Bold" Foreground="#2368C8" VerticalAlignment="Center"/>
+                    </StackPanel>
+                  </Border>
+                </Grid>
+
+                <Border Grid.Row="1" Height="1" Margin="0,16,0,0"/>
+                <Path Grid.Row="1" Margin="0,15,0,0" Data="M0,0.5 H438" Stroke="#BED8F0" StrokeThickness="1.15" StrokeDashArray="2.0 3.1" SnapsToDevicePixels="True"/>
+
+                <StackPanel Grid.Row="2" Margin="0,16,0,0">
+                  <!-- Credential file selector. The file contents never enter this UI. -->
+                  <StackPanel>
+                    <Grid Height="19" Margin="0,0,0,5">
+                      <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="管理员凭据文件" FontSize="12.5" FontWeight="Bold" Foreground="#405C80" VerticalAlignment="Center"/>
+                        <Border Margin="8,0,0,0" Height="18" Padding="7,0,6,0" CornerRadius="6" Background="#E8F3FF" BorderBrush="#CFE4FC" BorderThickness="1">
+                          <TextBlock Text="仅选择路径 · 不读取内容" FontSize="9" FontWeight="Bold" Foreground="#3973C2" VerticalAlignment="Center"/>
+                        </Border>
+                      </StackPanel>
+                      <TextBlock Text="由 Ops 独立读取" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="10.2" Foreground="#8397B0"/>
+                    </Grid>
+                    <Border Style="{StaticResource Border.Field}">
+                      <Grid Margin="13,0,6,0">
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="Auto"/>
+                          <ColumnDefinition Width="*"/>
+                          <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <Viewbox Width="17" Height="17" VerticalAlignment="Center" Margin="0,0,8,0">
+                          <Path Data="{StaticResource Icon.Key}" Stroke="#6D9ED3" StrokeThickness="1.85" Fill="Transparent" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                        </Viewbox>
+                        <Grid Grid.Column="1" VerticalAlignment="Stretch">
+                          <TextBlock x:Name="AdminPathPlaceholder" Text="选择管理员凭据文件路径（不读取其内容）" FontSize="11.2" Foreground="#8CA2BD" VerticalAlignment="Center" IsHitTestVisible="False" TextTrimming="CharacterEllipsis"/>
+                          <TextBox x:Name="AdminPathBox" Style="{StaticResource TextBox.Input}" AutomationProperties.Name="管理员凭据文件路径" TextChanged="Input_TextChanged"/>
+                        </Grid>
+                        <Button x:Name="AdminBrowseButton" Grid.Column="2" Style="{StaticResource Button.Mini}" Click="AdminBrowseButton_Click" AutomationProperties.Name="选择管理员凭据文件" ToolTip="选择凭据文件路径">
+                          <StackPanel Orientation="Horizontal">
+                            <Viewbox Width="13" Height="13" Margin="0,0,4,0"><Path Data="{StaticResource Icon.Folder}" Stroke="#2C73D7" StrokeThickness="1.8" Fill="Transparent" StrokeLineJoin="Round"/></Viewbox>
+                            <TextBlock Text="选择文件" VerticalAlignment="Center"/>
+                          </StackPanel>
+                        </Button>
+                      </Grid>
+                    </Border>
+                  </StackPanel>
+
+                  <!-- Count and custom integer days. -->
+                  <Grid Margin="0,13,0,0">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="188"/>
+                      <ColumnDefinition Width="14"/>
+                      <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                      <Grid Height="19" Margin="0,0,0,5">
+                        <TextBlock Text="发卡数量" FontSize="12.3" FontWeight="Bold" Foreground="#405C80" VerticalAlignment="Center"/>
+                        <TextBlock Text="1–500 张" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="9.7" Foreground="#899DB6"/>
+                      </Grid>
+                      <Border Style="{StaticResource Border.Field}">
+                        <Grid Margin="5,0">
+                          <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                          </Grid.ColumnDefinitions>
+                          <Button x:Name="CountMinusButton" Style="{StaticResource Button.Stepper}" Click="CountMinusButton_Click" AutomationProperties.Name="减少一张" ToolTip="减少 1 张">
+                            <Viewbox Width="11" Height="11"><Path Data="{StaticResource Icon.Minus}" Stroke="#2272DD" StrokeThickness="1.9" StrokeStartLineCap="Round"/></Viewbox>
+                          </Button>
+                          <TextBox x:Name="CountBox" Grid.Column="1" Style="{StaticResource TextBox.Number}" Text="10" AutomationProperties.Name="发卡数量" TextChanged="NumberInput_TextChanged" PreviewTextInput="IntegerInput_PreviewTextInput" PreviewKeyDown="IntegerInput_PreviewKeyDown" GotKeyboardFocus="IntegerInput_GotKeyboardFocus"/>
+                          <Button x:Name="CountPlusButton" Grid.Column="2" Style="{StaticResource Button.Stepper}" Click="CountPlusButton_Click" AutomationProperties.Name="增加一张" ToolTip="增加 1 张">
+                            <Viewbox Width="11" Height="11"><Path Data="{StaticResource Icon.Plus}" Stroke="#2272DD" StrokeThickness="1.9" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/></Viewbox>
+                          </Button>
+                        </Grid>
+                      </Border>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                      <Grid Height="19" Margin="0,0,0,5">
+                        <TextBlock Text="自定义天数" FontSize="12.3" FontWeight="Bold" Foreground="#405C80" VerticalAlignment="Center"/>
+                        <TextBlock Text="整数 · 天" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="9.7" Foreground="#899DB6"/>
+                      </Grid>
+                      <Border Style="{StaticResource Border.Field}">
+                        <Grid Margin="15,0,7,0">
+                          <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                          </Grid.ColumnDefinitions>
+                          <TextBox x:Name="CustomDaysBox" Style="{StaticResource TextBox.Number}" Text="30" TextAlignment="Left" HorizontalContentAlignment="Left" AutomationProperties.Name="自定义有效天数" TextChanged="NumberInput_TextChanged" PreviewTextInput="IntegerInput_PreviewTextInput" PreviewKeyDown="IntegerInput_PreviewKeyDown" GotKeyboardFocus="IntegerInput_GotKeyboardFocus"/>
+                          <Border x:Name="CustomDaysSuffix" Grid.Column="1" Height="26" Width="30" CornerRadius="9" Background="#ECF3FC" VerticalAlignment="Center">
+                            <TextBlock Text="天" FontSize="11" FontWeight="Bold" Foreground="#7790AD" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                          </Border>
+                        </Grid>
+                      </Border>
+                    </StackPanel>
+                  </Grid>
+
+                  <!-- Validity preset pills. -->
+                  <StackPanel Margin="0,13,0,0">
+                    <Grid Height="19" Margin="0,0,0,5">
+                      <TextBlock Text="有效期" FontSize="12.3" FontWeight="Bold" Foreground="#405C80" VerticalAlignment="Center"/>
+                      <TextBlock Text="选择有限天数，或永久有效" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="9.6" Foreground="#899DB6"/>
+                    </Grid>
+                    <StackPanel Orientation="Horizontal" Height="44">
+                      <RadioButton x:Name="Day7" Width="63" GroupName="ValidityDays" Checked="DurationPreset_Checked" Style="{StaticResource RadioButton.Day}" AutomationProperties.Name="有效期7天">
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="7 天"/><Path Width="8" Height="7" Margin="4,1,0,0" Data="{StaticResource Icon.CheckSmall}" Stroke="#FFFFFF" StrokeThickness="2.3" Stretch="Uniform" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Visibility="{Binding IsChecked, RelativeSource={RelativeSource AncestorType=RadioButton}, Converter={StaticResource BoolToVisibility}}"/></StackPanel>
+                      </RadioButton>
+                      <RadioButton x:Name="Day30" Width="90" Margin="9,0,0,0" GroupName="ValidityDays" IsChecked="True" Checked="DurationPreset_Checked" Style="{StaticResource RadioButton.Day}" AutomationProperties.Name="有效期30天">
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="30 天"/><Path Width="9" Height="8" Margin="4,1,0,0" Data="{StaticResource Icon.CheckSmall}" Stroke="#FFFFFF" StrokeThickness="2.3" Stretch="Uniform" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Visibility="{Binding IsChecked, RelativeSource={RelativeSource AncestorType=RadioButton}, Converter={StaticResource BoolToVisibility}}"/></StackPanel>
+                      </RadioButton>
+                      <RadioButton x:Name="Day90" Width="78" Margin="9,0,0,0" GroupName="ValidityDays" Checked="DurationPreset_Checked" Style="{StaticResource RadioButton.Day}" AutomationProperties.Name="有效期90天">
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="90 天"/><Path Width="8" Height="7" Margin="4,1,0,0" Data="{StaticResource Icon.CheckSmall}" Stroke="#FFFFFF" StrokeThickness="2.3" Stretch="Uniform" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Visibility="{Binding IsChecked, RelativeSource={RelativeSource AncestorType=RadioButton}, Converter={StaticResource BoolToVisibility}}"/></StackPanel>
+                      </RadioButton>
+                      <RadioButton x:Name="Day365" Width="84" Margin="9,0,0,0" GroupName="ValidityDays" Checked="DurationPreset_Checked" Style="{StaticResource RadioButton.Day}" AutomationProperties.Name="有效期365天">
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="365 天"/><Path Width="8" Height="7" Margin="4,1,0,0" Data="{StaticResource Icon.CheckSmall}" Stroke="#FFFFFF" StrokeThickness="2.3" Stretch="Uniform" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Visibility="{Binding IsChecked, RelativeSource={RelativeSource AncestorType=RadioButton}, Converter={StaticResource BoolToVisibility}}"/></StackPanel>
+                      </RadioButton>
+                      <RadioButton x:Name="PermanentOption" Width="87" Margin="9,0,0,0" GroupName="ValidityDays" Checked="DurationPreset_Checked" Style="{StaticResource RadioButton.Day}" AutomationProperties.Name="永久有效，不设到期时间">
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="永久"/><Path Width="8" Height="7" Margin="4,1,0,0" Data="{StaticResource Icon.CheckSmall}" Stroke="#FFFFFF" StrokeThickness="2.3" Stretch="Uniform" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Visibility="{Binding IsChecked, RelativeSource={RelativeSource AncestorType=RadioButton}, Converter={StaticResource BoolToVisibility}}"/></StackPanel>
+                      </RadioButton>
+                    </StackPanel>
+                  </StackPanel>
+
+                  <!-- New CSV destination; overwrite is refused by the service too. -->
+                  <StackPanel Margin="0,14,0,0">
+                    <Grid Height="19" Margin="0,0,0,5">
+                      <TextBlock Text="保存到 CSV" FontSize="12.3" FontWeight="Bold" Foreground="#405C80" VerticalAlignment="Center"/>
+                      <TextBlock Text="仅新建文件 · 已存在则拒绝覆盖" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="9.8" Foreground="#899DB6"/>
+                    </Grid>
+                    <Border Style="{StaticResource Border.Field}">
+                      <Grid Margin="13,0,6,0">
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="Auto"/>
+                          <ColumnDefinition Width="*"/>
+                          <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <Viewbox Width="17" Height="17" VerticalAlignment="Center" Margin="0,0,8,0">
+                          <Path Data="{StaticResource Icon.Folder}" Stroke="#6D9ED3" StrokeThickness="1.75" Fill="Transparent" StrokeLineJoin="Round"/>
+                        </Viewbox>
+                        <Grid Grid.Column="1" VerticalAlignment="Stretch">
+                          <TextBlock x:Name="OutputPathPlaceholder" Text="选择一个尚未存在的 .csv 文件路径" FontSize="11.2" Foreground="#8CA2BD" VerticalAlignment="Center" IsHitTestVisible="False" TextTrimming="CharacterEllipsis"/>
+                          <TextBox x:Name="OutputPathBox" Style="{StaticResource TextBox.Input}" AutomationProperties.Name="CSV 输出路径" TextChanged="Input_TextChanged"/>
+                        </Grid>
+                        <Button x:Name="OutputBrowseButton" Grid.Column="2" Style="{StaticResource Button.Mini}" Click="OutputBrowseButton_Click" AutomationProperties.Name="选择新的 CSV 输出路径" ToolTip="选择新的 CSV 文件">
+                          <StackPanel Orientation="Horizontal">
+                            <Viewbox Width="13" Height="13" Margin="0,0,4,0"><Path Data="{StaticResource Icon.Folder}" Stroke="#2C73D7" StrokeThickness="1.8" Fill="Transparent" StrokeLineJoin="Round"/></Viewbox>
+                            <TextBlock Text="浏览" VerticalAlignment="Center"/>
+                          </StackPanel>
+                        </Button>
+                      </Grid>
+                    </Border>
+                  </StackPanel>
+                </StackPanel>
+
+                <!-- The only write action. -->
+                <Button x:Name="GenerateButton" Grid.Row="3" Style="{StaticResource Button.Generate}" Click="GenerateButton_Click" AutomationProperties.Name="生成卡密文件并保存新 CSV">
+                  <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock x:Name="GenerateButtonLabel" Text="生成卡密文件" FontSize="21" FontWeight="ExtraBold" Foreground="#FFFFFF" VerticalAlignment="Center"/>
+                    <Border Width="30" Height="30" CornerRadius="10" Margin="15,0,0,0" Background="#2BFFFFFF" BorderBrush="#24FFFFFF" BorderThickness="1" VerticalAlignment="Center">
+                      <Viewbox Width="15" Height="15"><Path Data="{StaticResource Icon.Arrow}" Stroke="#FFFFFF" StrokeThickness="2.05" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Viewbox>
+                    </Border>
+                  </StackPanel>
+                </Button>
+              </Grid>
+            </Grid>
+          </Border>
+
+          <!-- RIGHT RAIL: cool-gray session activity and ephemeral result -->
+          <Border Grid.Column="4" CornerRadius="30" Background="{StaticResource Brush.CoolPanel}" BorderBrush="#B3FFFFFF" BorderThickness="1.3">
+            <Border.Effect>
+              <DropShadowEffect BlurRadius="28" Direction="270" Opacity="0.11" ShadowDepth="9" Color="#4A6996" RenderingBias="Quality"/>
+            </Border.Effect>
+            <Grid Margin="23,20,23,15">
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+              </Grid.RowDefinitions>
+
+              <Grid Grid.Row="0" Height="31">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                  <Border Width="31" Height="31" CornerRadius="10" Background="#DFEAF7" BorderBrush="#D2E0F0" BorderThickness="1">
+                    <Viewbox Width="17" Height="17">
+                      <Path Data="{StaticResource Icon.Activity}" Stroke="#55799C" StrokeThickness="2" Fill="Transparent" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                    </Viewbox>
+                  </Border>
+                  <TextBlock Text="活动 / 本次结果" Margin="9,0,0,0" FontSize="14.5" FontWeight="ExtraBold" Foreground="#2D4766" VerticalAlignment="Center"/>
+                </StackPanel>
+                <Border HorizontalAlignment="Right" Height="23" VerticalAlignment="Center" Padding="8,0,8,0" CornerRadius="10" Background="#E4ECF6" BorderBrush="#D5E0EE" BorderThickness="1">
+                  <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Ellipse Width="4" Height="4" Fill="#8AA9C9" VerticalAlignment="Center"/>
+                    <TextBlock Text="本次会话" Margin="4,0,0,0" FontSize="9" FontWeight="Bold" Foreground="#7089A5" VerticalAlignment="Center"/>
+                  </StackPanel>
+                </Border>
+              </Grid>
+
+              <!-- Dynamic result card. Results are shown for this generation only. -->
+              <Grid Grid.Row="1" Margin="0,15,0,0" Height="274">
+                <Border x:Name="IdleStatePanel" CornerRadius="27" Background="#F8FBFF" BorderBrush="#FFFFFF" BorderThickness="1.5">
+                  <Border.Effect>
+                    <DropShadowEffect BlurRadius="18" Direction="270" Opacity="0.10" ShadowDepth="7" Color="#547BA7" RenderingBias="Quality"/>
+                  </Border.Effect>
+                  <StackPanel VerticalAlignment="Center" Margin="19,0,19,0">
+                    <Border Width="53" Height="53" CornerRadius="18" Background="#E7F3FF" HorizontalAlignment="Center">
+                      <Viewbox Width="28" Height="28"><Path Data="{StaticResource Icon.Key}" Stroke="#2E91F5" StrokeThickness="1.75" Fill="Transparent" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Viewbox>
+                    </Border>
+                    <TextBlock Text="等待本次发卡" Margin="0,13,0,0" FontSize="18" FontWeight="ExtraBold" Foreground="#254366" HorizontalAlignment="Center"/>
+                    <TextBlock Text="核对本次参数后，点击下方按钮&#x0a;生成新的卡密。" Margin="0,7,0,0" FontSize="10.8" LineHeight="19" Foreground="#728AA6" TextAlignment="Center" TextWrapping="Wrap"/>
+                    <Border Margin="0,15,0,0" Height="28" HorizontalAlignment="Center" Padding="11,0,11,0" CornerRadius="11" Background="#FFF8E6" BorderBrush="#FBE6B8" BorderThickness="1">
+                      <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Ellipse Width="5" Height="5" Fill="#E8A532" VerticalAlignment="Center"/>
+                        <TextBlock Text="明文只返回一次，请当场保存" Margin="5,0,0,0" FontSize="9.8" FontWeight="Bold" Foreground="#95631D" VerticalAlignment="Center"/>
+                      </StackPanel>
+                    </Border>
+                  </StackPanel>
+                </Border>
+
+                <Border x:Name="BusyStatePanel" Visibility="Collapsed" CornerRadius="27" Background="{StaticResource Brush.BusyCard}" BorderBrush="#F4FBFF" BorderThickness="1.5">
+                  <Border.Effect>
+                    <DropShadowEffect BlurRadius="18" Direction="270" Opacity="0.12" ShadowDepth="7" Color="#277FDA" RenderingBias="Quality"/>
+                  </Border.Effect>
+                  <StackPanel VerticalAlignment="Center" Margin="20,0,20,0">
+                    <Border Width="53" Height="53" CornerRadius="18" Background="{StaticResource Brush.Brand}" HorizontalAlignment="Center">
+                      <Border.Effect>
+                        <DropShadowEffect BlurRadius="14" Direction="270" Opacity="0.22" ShadowDepth="5" Color="#156AE4" RenderingBias="Quality"/>
+                      </Border.Effect>
+                      <Viewbox Width="28" Height="28"><Path Data="{StaticResource Icon.Key}" Stroke="#FFFFFF" StrokeThickness="1.8" Fill="Transparent" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Viewbox>
+                    </Border>
+                    <TextBlock Text="正在生成卡密" Margin="0,14,0,0" FontSize="18" FontWeight="ExtraBold" Foreground="#22518B" HorizontalAlignment="Center"/>
+                    <TextBlock Text="Ops 正调用固定正式 Worker，并写入本次新建的 CSV。" Margin="0,7,0,0" FontSize="10.8" LineHeight="19" Foreground="#6283A8" TextAlignment="Center" TextWrapping="Wrap"/>
+                    <Border Margin="0,17,0,0" Width="134" Height="4" CornerRadius="2" HorizontalAlignment="Center">
+                      <Border.Background>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                          <GradientStop Color="#3CA5FF" Offset="0"/>
+                          <GradientStop Color="#176FE9" Offset="0.7"/>
+                          <GradientStop Color="#AEDBFF" Offset="1"/>
+                        </LinearGradientBrush>
+                      </Border.Background>
+                    </Border>
+                    <TextBlock Text="请稍候，不要关闭窗口" Margin="0,11,0,0" FontSize="9.8" Foreground="#7794B4" HorizontalAlignment="Center"/>
+                  </StackPanel>
+                </Border>
+
+                <Border x:Name="SuccessStatePanel" Visibility="Collapsed" Height="274" CornerRadius="27" Background="{StaticResource Brush.SuccessCard}" BorderBrush="#F0FFF9" BorderThickness="1.5">
+                  <Border.Effect>
+                    <DropShadowEffect BlurRadius="20" Direction="270" Opacity="0.13" ShadowDepth="7" Color="#2B9979" RenderingBias="Quality"/>
+                  </Border.Effect>
+                  <Grid Margin="17,16,16,15">
+                    <Grid.RowDefinitions>
+                      <RowDefinition Height="44"/>
+                      <RowDefinition Height="Auto"/>
+                      <RowDefinition Height="Auto"/>
+                      <RowDefinition Height="Auto"/>
+                      <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <Grid Grid.Row="0">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                      </Grid.ColumnDefinitions>
+                      <Border Width="44" Height="44" CornerRadius="15" Background="{StaticResource Brush.SuccessIcon}">
+                        <Border.Effect>
+                          <DropShadowEffect BlurRadius="13" Direction="270" Opacity="0.23" ShadowDepth="5" Color="#0A9A77" RenderingBias="Quality"/>
+                        </Border.Effect>
+                        <Viewbox Width="23" Height="23"><Path Data="{StaticResource Icon.Check}" Stroke="#FFFFFF" StrokeThickness="2.6" Fill="Transparent" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Viewbox>
+                      </Border>
+                      <StackPanel Grid.Column="1" Margin="11,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="生成成功" FontSize="18" FontWeight="ExtraBold" Foreground="#165F50"/>
+                        <TextBlock Text="明文已写入本次新建的 CSV" Margin="0,2,0,0" FontSize="10.1" Foreground="#518679"/>
+                      </StackPanel>
+                    </Grid>
+                    <Border Grid.Row="1" Height="66" Margin="0,13,0,0" CornerRadius="17" Background="#D9FFFFFF" BorderBrush="#D0FFFFFF" BorderThickness="1">
+                      <Grid>
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="*"/>
+                          <ColumnDefinition Width="1"/>
+                          <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                          <TextBlock x:Name="SuccessCountText" Text="10" FontSize="27" FontWeight="ExtraBold" Foreground="#116C56" VerticalAlignment="Bottom"/>
+                          <TextBlock Text="张卡密" Margin="4,0,0,5" FontSize="10.4" FontWeight="Bold" Foreground="#4D8275" VerticalAlignment="Bottom"/>
+                        </StackPanel>
+                        <Border Grid.Column="1" Width="1" Margin="0,13,0,13" Background="#B9E4D4"/>
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                          <TextBlock x:Name="SuccessDurationText" Text="30" FontSize="27" FontWeight="ExtraBold" Foreground="#116C56" VerticalAlignment="Bottom"/>
+                          <TextBlock x:Name="SuccessDurationLabel" Text="天有效期" Margin="4,0,0,5" FontSize="10.4" FontWeight="Bold" Foreground="#4D8275" VerticalAlignment="Bottom"/>
+                        </StackPanel>
+                      </Grid>
+                    </Border>
+                    <TextBlock Grid.Row="2" Text="CSV 保存路径" Margin="0,12,0,0" FontSize="10.4" FontWeight="Bold" Foreground="#2B7262"/>
+                    <Border Grid.Row="3" Height="33" Margin="0,6,0,0" CornerRadius="11" Background="#F6FFFB" BorderBrush="#C8EADC" BorderThickness="1">
+                      <Grid Margin="10,0,9,0">
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="Auto"/>
+                          <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Viewbox Width="14" Height="14" VerticalAlignment="Center" Margin="0,0,6,0"><Path Data="{StaticResource Icon.Folder}" Stroke="#268B77" StrokeThickness="1.8" Fill="Transparent" StrokeLineJoin="Round"/></Viewbox>
+                        <TextBlock x:Name="SuccessPathText" Grid.Column="1" VerticalAlignment="Center" FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI" FontSize="10.1" Foreground="#286458" TextTrimming="CharacterEllipsis"/>
+                      </Grid>
+                    </Border>
+                    <Button x:Name="OpenFolderButton" Grid.Row="4" Margin="0,11,0,0" Style="{StaticResource Button.OpenFolder}" Click="OpenFolderButton_Click" AutomationProperties.Name="打开 CSV 所在文件夹">
+                      <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Viewbox Width="16" Height="16" Margin="0,0,7,0"><Path Data="{StaticResource Icon.Folder}" Stroke="#FFFFFF" StrokeThickness="1.8" Fill="Transparent" StrokeLineJoin="Round"/></Viewbox>
+                        <TextBlock Text="打开所在文件夹" VerticalAlignment="Center" FontSize="13" FontWeight="Bold"/>
+                      </StackPanel>
+                    </Button>
+                  </Grid>
+                </Border>
+
+                <Border x:Name="ErrorStatePanel" Visibility="Collapsed" CornerRadius="27" Height="274" Background="{StaticResource Brush.ErrorCard}" BorderBrush="#FFF4F0" BorderThickness="1.5">
+                  <Border.Effect>
+                    <DropShadowEffect BlurRadius="18" Direction="270" Opacity="0.09" ShadowDepth="7" Color="#B07467" RenderingBias="Quality"/>
+                  </Border.Effect>
+                  <StackPanel VerticalAlignment="Center" Margin="21,0,21,0">
+                    <Border Width="50" Height="50" CornerRadius="17" Background="#FFE1DA" HorizontalAlignment="Center">
+                      <Viewbox Width="26" Height="26">
+                        <Canvas Width="24" Height="24">
+                          <Path Data="{StaticResource Icon.Warning}" Stroke="#C36558" StrokeThickness="1.85" Fill="Transparent" StrokeLineJoin="Round"/>
+                          <Path Data="{StaticResource Icon.Exclamation}" Stroke="#C36558" StrokeThickness="2.05" StrokeStartLineCap="Round"/>
+                          <Ellipse Canvas.Left="10.9" Canvas.Top="15.9" Width="2.2" Height="2.2" Fill="#C36558"/>
+                        </Canvas>
+                      </Viewbox>
+                    </Border>
+                    <TextBlock Text="本次未生成卡密" Margin="0,12,0,0" FontSize="17.5" FontWeight="ExtraBold" Foreground="#974C40" HorizontalAlignment="Center"/>
+                    <TextBlock x:Name="ErrorMessageText" Margin="0,8,0,0" FontSize="10.9" LineHeight="19" Foreground="#8D655D" TextAlignment="Center" TextWrapping="Wrap"/>
+                    <Border Margin="0,14,0,0" Height="27" HorizontalAlignment="Center" Padding="10,0,10,0" CornerRadius="10" Background="#99FFFFFF" BorderBrush="#6BFFFFFF" BorderThickness="1">
+                      <TextBlock Text="未显示任何明文；核对后可重新发起" FontSize="9.4" Foreground="#9A7168" VerticalAlignment="Center"/>
+                    </Border>
+                  </StackPanel>
+                </Border>
+              </Grid>
+
+              <!-- Short in-memory activity for the current window only. -->
+              <StackPanel Grid.Row="2" Margin="0,12,0,0">
+                <TextBlock Text="简短活动" Margin="0,0,0,6" FontSize="10.2" FontWeight="Bold" Foreground="#7288A2"/>
+                <ItemsControl x:Name="ActivityList">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type vm:ActivityItem}">
+                      <Grid Height="22.5">
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="14"/>
+                          <ColumnDefinition Width="57"/>
+                          <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Ellipse x:Name="ToneDot" Width="6" Height="6" Fill="#1F8FFF" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                        <TextBlock Grid.Column="1" Text="{Binding Time}" FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI" FontSize="9.8" Foreground="#768AA3" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="ActivityText" Grid.Column="2" Text="{Binding Text}" FontSize="10.15" FontWeight="SemiBold" Foreground="#294360" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text}"/>
+                      </Grid>
+                      <DataTemplate.Triggers>
+                        <DataTrigger Binding="{Binding Tone}" Value="Done">
+                          <Setter TargetName="ToneDot" Property="Fill" Value="#27B98A"/>
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding Tone}" Value="Active">
+                          <Setter TargetName="ToneDot" Property="Fill" Value="#248FFF"/>
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding Tone}" Value="Error">
+                          <Setter TargetName="ToneDot" Property="Fill" Value="#E36E60"/>
+                          <Setter TargetName="ActivityText" Property="Foreground" Value="#994C42"/>
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding Tone}" Value="Idle">
+                          <Setter TargetName="ToneDot" Property="Fill" Value="#A9BCD1"/>
+                        </DataTrigger>
+                      </DataTemplate.Triggers>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+
+              <StackPanel Grid.Row="3">
+                <Border Height="1" Background="#D7E2EF" Margin="0,0,0,9"/>
+                <Grid Height="18">
+                  <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Viewbox Width="11" Height="11" Margin="0,0,4,0"><Path Data="{StaticResource Icon.InfoLock}" Stroke="#7F95AD" StrokeThickness="1.55" Fill="Transparent" StrokeLineJoin="Round"/></Viewbox>
+                    <TextBlock Text="不记录令牌、卡密明文或响应正文" FontSize="9" Foreground="#8094AB" VerticalAlignment="Center"/>
+                  </StackPanel>
+                  <TextBlock Text="仅供本人" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="9.2" FontWeight="Bold" Foreground="#6D829D"/>
+                </Grid>
+              </StackPanel>
+            </Grid>
+          </Border>
+        </Grid>
+      </Grid>
+    </Grid>
+  </Border>
+</Window>

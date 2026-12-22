@@ -16,10 +16,12 @@ public static class WireJson
 
 public sealed record ActivateRequest(string CardCode, string InstallId, string AppVersion);
 public sealed record ActivateResponse(
-    bool Ok, string? LicenseId, string? Token, string? ActivatedAt, string? ExpiresAt, string? ServerTime);
+    bool Ok, string? LicenseId, string? Token, string? ActivatedAt, string? ExpiresAt, string? ServerTime,
+    bool Permanent = false);
 public sealed record CheckRequest(string InstallId, string AppVersion);
 public sealed record CheckResponse(
-    bool Ok, bool Valid, string? LicenseId, string? ActivatedAt, string? ExpiresAt, string? ServerTime);
+    bool Ok, bool Valid, string? LicenseId, string? ActivatedAt, string? ExpiresAt, string? ServerTime,
+    bool Permanent = false);
 public sealed record UpdateRequest(string InstallId, string CurrentVersion, string Platform);
 public sealed record ApiError(string Code, string Message);
 public sealed record ErrorEnvelope(bool Ok, ApiError? Error);
@@ -29,7 +31,8 @@ public sealed record LicenseInfo(
     string Status,
     string? ExpiresAt,
     string? ActivatedAt,
-    string? LastCheckAt);
+    string? LastCheckAt,
+    bool Permanent = false);
 
 public sealed record UpdateManifest(
     string Version,

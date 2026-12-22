@@ -14,9 +14,9 @@ public sealed class LicenseService
         var state = _store.LoadOrCreate();
         var res = await _api.ActivateAsync(cardCode, state.InstallId, appVersion, ct);
         if (!res.Ok || string.IsNullOrWhiteSpace(res.LicenseId) || string.IsNullOrWhiteSpace(res.Token) ||
-            res.ActivatedAt is null || res.ExpiresAt is null)
+            res.ActivatedAt is null || !ValidValidity(res.Permanent, res.ExpiresAt))
             throw new ApiException(200, "bad_response", "激活响应缺少许可证或令牌。");
-        var license = new LicenseInfo(res.LicenseId, "active", res.ExpiresAt, res.ActivatedAt, res.ServerTime);
+        var license = new LicenseInfo(res.LicenseId, "active", res.ExpiresAt, res.ActivatedAt, res.ServerTime, res.Permanent);
         EnsureUsable(license);
         _store.SaveActivation(res.Token, license);
         return license;
@@ -31,9 +31,9 @@ public sealed class LicenseService
         try
         {
             var res = await _api.CheckAsync(token, install, appVersion, ct);
-            if (!res.Ok || !res.Valid || string.IsNullOrWhiteSpace(res.LicenseId) || res.ExpiresAt is null)
+            if (!res.Ok || !res.Valid || string.IsNullOrWhiteSpace(res.LicenseId) || !ValidValidity(res.Permanent, res.ExpiresAt))
                 throw new LicenseRejectedException("bad_response", "许可证校验响应无效。");
-            var license = new LicenseInfo(res.LicenseId, "active", res.ExpiresAt, res.ActivatedAt, res.ServerTime);
+            var license = new LicenseInfo(res.LicenseId, "active", res.ExpiresAt, res.ActivatedAt, res.ServerTime, res.Permanent);
             EnsureUsable(license);
             _store.SaveVerified(license);
             return license;
@@ -49,7 +49,15 @@ public sealed class LicenseService
     {
         if (license.Status != "active")
             throw new LicenseRejectedException("license_" + license.Status, "许可证状态不可用：" + license.Status);
+        if (!ValidValidity(license.Permanent, license.ExpiresAt))
+            throw new LicenseRejectedException("bad_response", "许可证有效期信息不一致。");
+        if (license.Permanent) return;
         if (!DateTimeOffset.TryParse(license.ExpiresAt, out var expires) || expires <= DateTimeOffset.UtcNow)
             throw new LicenseRejectedException("license_expired", "许可证已到期，请续费后重新激活。");
     }
+
+    // Permanent and finite licenses have disjoint representations. A response
+    // claiming both, or neither, is rejected instead of being guessed at.
+    private static bool ValidValidity(bool permanent, string? expiresAt) =>
+        permanent ? expiresAt is null : !string.IsNullOrWhiteSpace(expiresAt);
 }
