@@ -250,3 +250,21 @@ powershell -File ops\scripts\build-release.ps1 -Version 1.3.1 -ApiBaseUrl https:
 ```
 
 原有 C# Core 的 79 项测试继续全通过；整合层另外用隔离 mock Worker、正式测试卡密、真实 DPAPI/受管目录及实机 WPF UIAutomation 验收：空/无效卡错误、永久激活后进入原工具箱、心跳在线撤销立即退出并回授权门、可选更新可稍后、强制更新无关闭/稍后路径且不实例化原业务、签名篡改拒绝并可重试恢复、临时断网不误删凭据。发布前验证记录只使用隔离数据根、模拟账户与可撤销测试卡；不记录或交付令牌/卡密明文。正式发布与线上验证见下节。
+
+### 正式公开发行与线上验证：1.3.1
+
+2026-12-22，正式源码提交 `2add085bf2945c75d9111a8940606ccfe9271e5a` 已推送至 `main`，并据此构建、签名、公开 [GitHub Release v1.3.1](https://github.com/xiaoxiaofei530530/ZeroToolbox/releases/tag/v1.3.1)、登记 Worker 签名发布清单。首次整合发行 `1.3.0` 曾在验收中发现卡密输入明文可见，已于 `2026-12-22T14:40:53.689Z` 撤回；其历史标签与附件不覆盖。`1.3.1` 的激活输入使用原生 `PasswordBox`，UIAutomation 实机确认 `IsPassword=true`、输入后的可访问值长度为零、画面只显示圆点；卡密不写入授权或安装日志，也不落盘保存明文，只在内存中用于本次激活。
+
+| 正式产物（公开下载与 `dist\deliverables` 一致） | 字节数 | SHA-256 |
+| --- | ---: | --- |
+| `ZeroToolbox-1.3.1-win-x64.zip` | 13,365,217 | `0aaa116be6bfe27363ca3d15cd76eae0c99ba9e0a78a9f97df30d0135687ffef` |
+| `ZeroToolbox-Launcher-1.3.1-win-x64.zip` | 130,201 | `2a86a73a0b363d08c953d3ee018e325f53211f3aee4bb5adde3d51b5ddd2a175` |
+
+Worker 登记该发布为 `active`，`key_id=1bf4db9489efe840`、`min_version=1.0.0`、`mandatory=false`。正式 ZIP 是原 WPF 工具箱的整合包（框架依赖，需要 .NET 10 Desktop Runtime），未做 Authenticode 签名；其发行真实性与更新完整性依赖上述 SHA-256、更新清单 Ed25519 签名及客户端内置信任根。
+
+公网产物实测使用隔离数据目录与可撤销测试许可：
+
+- 从公开地址重新下载 `1.3.1` 并核对大小与 SHA-256，由官方 Launcher 自举；向正式程序输入测试卡密后，原生 `PasswordBox` 只显示圆点，激活后实际进入原 Classic `ATAS工具箱` 主窗（完整顶栏、一键启动、日志等原业务），不是空壳。测试截图保存在 `dist\deliverables\ZeroToolbox-1.3.1-masked-activation.png` 与 `ZeroToolbox-1.3.1-integrated-main.png`。
+- 使用公开的旧 `1.2.0` 有限测试许可与受管安装根：`1.2.0` 自举、激活后，调用 `update-check` 得到 `verified=true, mandatory=false, version=1.3.1`；`update-apply` 验签、下载、运行候选自检并切换成功，`current/healthy=1.3.1`、保留 `versions\1.2.0` 与 `versions\1.3.1`、无遗留 `pending`。升级后的正式程序 `check` 成功，原许可 ID、激活时间与到期时间不变，随后 `update-check` 返回 `update_available=false, version=null`。应用自身更新须由受管版本（官方 Launcher 自举）执行，直接运行单独解压的旧壳不代替更新器。
+- 真实永久许可的正式激活、同卡二设备拒绝、解绑后旧设备凭据失效、新设备重绑保留许可证 ID 与激活时间、管理员撤销后在线校验拒绝并清除 DPAPI 令牌，以及有限期激活/到期/撤销边界均已实测。正式 `1.3.1` 使用生产心跳撤销测试许可后，业务主窗关闭并返回授权门，界面提示许可已被撤销，安装根状态转为 `signed_out` 且令牌文件已移除。心跳间隔测试参数只用于这次可撤销验收，默认正式程序不使用短间隔。
+- 本轮生产签发的四张测试许可证（涵盖永久、有限、旧版升级和新版最终验收）均已 `revoked`。最终检查既有记录中其他许可未被操作。所有测试明文、CSV、DPAPI 状态、临时安装根与测试进程均已清理；管理员令牌和发行私钥只在本地受保护位置，不进入 Git、公开包或交付目录。
