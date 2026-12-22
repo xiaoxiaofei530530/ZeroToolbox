@@ -1,0 +1,17 @@
+{
+  "runtimeOptions": {
+    "configProperties": {
+      "System.Reflection.Metadata.MetadataUpdater.IsSupported": false,
+      "System.Runtime.Serialization.EnableUnsafeBinaryFormatterSerialization": true,
+      "System.Runtime.TieredPGO": false,
+      "System.StartupHookProvider.IsSupported": true,
+      "CSWINRT_USE_WINDOWS_UI_XAML_PROJECTIONS": false,
+      "STARTUP_HOOKS": "__TARGET_DIR__\\ATAS.Unlock.Hook.dll"
+    },
+    "frameworks": [
+      { "name": "Microsoft.NETCore.App", "version": "10.0.0" },
+      { "name": "Microsoft.WindowsDesktop.App", "version": "10.0.0" }
+    ],
+    "tfm": "net10.0"
+  }
+}

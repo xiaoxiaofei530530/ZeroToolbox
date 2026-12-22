@@ -1,0 +1,363 @@
+<UserControl x:Class="AtasToolbox.Views.RithmicView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             FontFamily="Microsoft YaHei UI"
+             SnapsToDevicePixels="True" UseLayoutRounding="True"
+             Focusable="False">
+    <UserControl.Resources>
+        <Style x:Key="RThCopyButton" TargetType="Button">
+            <Setter Property="Height" Value="28"/><Setter Property="Padding" Value="8,0,9,0"/>
+            <Setter Property="Cursor" Value="Hand"/><Setter Property="Focusable" Value="True"/>
+            <Setter Property="Background" Value="{DynamicResource RThBrowseBg}"/><Setter Property="BorderBrush" Value="{DynamicResource RThBrowseBorder}"/><Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Foreground" Value="{DynamicResource RThBrowseFg}"/><Setter Property="FontSize" Value="12.5"/><Setter Property="FontWeight" Value="Medium"/>
+            <Setter Property="Template">
+                <Setter.Value><ControlTemplate TargetType="Button">
+                    <Border x:Name="Face" CornerRadius="9" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Face" Property="Opacity" Value="0.86"/></Trigger>
+                        <Trigger Property="IsPressed" Value="True"><Setter TargetName="Face" Property="Opacity" Value="0.66"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate></Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="RThSegmentButton" TargetType="Button">
+            <Setter Property="Height" Value="30"/><Setter Property="FontSize" Value="13.5"/><Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="{DynamicResource RThBody}"/>
+            <Setter Property="BorderThickness" Value="0"/><Setter Property="Template">
+                <Setter.Value><ControlTemplate TargetType="Button">
+                    <Border x:Name="Face" CornerRadius="10" Background="{TemplateBinding Background}">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Face" Property="Opacity" Value="0.86"/></Trigger>
+                        <Trigger Property="IsPressed" Value="True"><Setter TargetName="Face" Property="Opacity" Value="0.68"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate></Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="RThResetButton" TargetType="Button">
+            <Setter Property="Height" Value="34"/><Setter Property="Padding" Value="12,0,14,0"/><Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Background" Value="{DynamicResource RThResetBg}"/><Setter Property="BorderBrush" Value="{DynamicResource RThResetBorder}"/><Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Foreground" Value="{DynamicResource RThResetFg}"/><Setter Property="FontSize" Value="13.5"/><Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Template">
+                <Setter.Value><ControlTemplate TargetType="Button">
+                    <Border x:Name="Face" CornerRadius="11" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Face" Property="Opacity" Value="0.86"/></Trigger>
+                        <Trigger Property="IsPressed" Value="True"><Setter TargetName="Face" Property="Opacity" Value="0.68"/></Trigger>
+                        <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Face" Property="Opacity" Value="0.40"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate></Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="RThDialogButton" TargetType="Button">
+            <Setter Property="Height" Value="36"/><Setter Property="Width" Value="96"/><Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FontSize" Value="13.5"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Background" Value="{DynamicResource RThTrackBg}"/><Setter Property="BorderBrush" Value="{DynamicResource RThTrackBorder}"/><Setter Property="Foreground" Value="{DynamicResource RThBody}"/>
+            <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+                <Border x:Name="Face" CornerRadius="12" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
+                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}"/>
+                </Border>
+                <ControlTemplate.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Face" Property="Opacity" Value="0.86"/></Trigger>
+                    <Trigger Property="IsPressed" Value="True"><Setter TargetName="Face" Property="Opacity" Value="0.68"/></Trigger>
+                    <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Face" Property="Opacity" Value="0.45"/></Trigger>
+                </ControlTemplate.Triggers>
+            </ControlTemplate></Setter.Value></Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid>
+        <!-- 注册页本体：尺寸与设计稿一致。 -->
+        <Border x:Name="RPageSurface" CornerRadius="0,0,32,32" Background="{DynamicResource RThPageBg}">
+            <Grid Margin="30,13,30,26">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="146"/><RowDefinition Height="162"/><RowDefinition Height="291"/>
+                </Grid.RowDefinitions>
+
+                <!-- 第一行：注册状态 / 试用方案 -->
+                <Grid Grid.Row="0">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="550"/><ColumnDefinition Width="496"/></Grid.ColumnDefinitions>
+                    <Border x:Name="RunIsland" Grid.Column="0" CornerRadius="26" BorderThickness="1" Background="{DynamicResource RThRunBg}" BorderBrush="{DynamicResource RThRunBorder}" Margin="0,0,14,0">
+                        <Grid>
+                            <Ellipse Width="76" Height="76" Stroke="{DynamicResource RThRunRing}" StrokeThickness="7" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-2,87,0" IsHitTestVisible="False"/>
+                            <Border Width="77" Height="77" CornerRadius="24" Background="{DynamicResource RThRunIconBg}" BorderBrush="{DynamicResource RThRunIconBorder}" BorderThickness="1" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="33,31,0,0">
+                                <Grid>
+                                    <Viewbox x:Name="RunIdleIcon" Width="39" Height="39">
+                                        <Canvas Width="24" Height="24">
+                                            <Ellipse Width="6.2" Height="6.2" Canvas.Left="5.9" Canvas.Top="4.9" Stroke="{DynamicResource RThRunIconFg}" StrokeThickness="1.75"/>
+                                            <Path Data="M3.2 19 C3.7 15.8 5.9 14.2 9 14.2 C10.2 14.2 11.3 14.46 12.2 14.92 M18.1 7.2 V13.3 M15.05 10.25 H21.15" Stroke="{DynamicResource RThRunIconFg}" StrokeThickness="1.75" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Fill="Transparent"/>
+                                        </Canvas>
+                                    </Viewbox>
+                                    <Viewbox x:Name="RunRunningIcon" Width="39" Height="39" Visibility="Collapsed">
+                                        <Canvas Width="24" Height="24">
+                                            <Ellipse Width="16.4" Height="16.4" Canvas.Left="3.8" Canvas.Top="3.8" Stroke="{DynamicResource RThRunIconFg}" StrokeThickness="1.8" Fill="Transparent"/>
+                                            <Path Data="M12 7.4 V12.3 L15.1 14.1" Stroke="{DynamicResource RThRunIconFg}" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                                        </Canvas>
+                                    </Viewbox>
+                                    <Viewbox x:Name="RunSuccessIcon" Width="39" Height="39" Visibility="Collapsed">
+                                        <Canvas Width="24" Height="24">
+                                            <Ellipse Width="6.2" Height="6.2" Canvas.Left="6.1" Canvas.Top="4.9" Stroke="{DynamicResource RThRunIconFg}" StrokeThickness="1.8"/>
+                                            <Path Data="M3.4 19 C3.9 15.9 6 14.3 9.2 14.3 C10.35 14.3 11.4 14.52 12.28 14.93 M14.7 15.9 L16.85 18.05 L21 13.4" Stroke="{DynamicResource RThRunIconFg}" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Fill="Transparent"/>
+                                        </Canvas>
+                                    </Viewbox>
+                                </Grid>
+                            </Border>
+                            <StackPanel HorizontalAlignment="Left" VerticalAlignment="Top" Margin="133,23,18,0">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="注册状态" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource RThRunLabel}" VerticalAlignment="Center"/>
+                                    <TextBlock Text="REGISTRATION" FontFamily="Segoe UI" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource RThRunLabel}" Opacity="0.78" Margin="8,1,0,0" VerticalAlignment="Center"/>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,5,0,0" Height="52">
+                                    <TextBlock x:Name="RunValueText" Text="待命" FontSize="48" FontWeight="Bold" Foreground="{DynamicResource RThRunValue}" Margin="0,0,13,0" VerticalAlignment="Center"/>
+                                    <Border Background="{DynamicResource RThRunPillBg}" CornerRadius="13" Height="26" Padding="10,0,11,0" VerticalAlignment="Center" Margin="0,2,0,0">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Ellipse Width="6" Height="6" Fill="{DynamicResource RThRunDot}" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                            <TextBlock x:Name="RunPillText" Text="等待开始" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource RThRunPillFg}" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+                                <TextBlock x:Name="RunSubText" Text="环境已就绪，点击“开始注册”即可自动执行完整流程。" FontSize="14" Foreground="{DynamicResource RThBody}" Margin="0,5,0,0"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <Border x:Name="TrialIsland" Grid.Column="1" CornerRadius="26" BorderThickness="1" Background="{DynamicResource RThTrialBg}" BorderBrush="{DynamicResource RThTrialBorder}">
+                        <Grid>
+                            <Ellipse Width="74" Height="74" Stroke="{DynamicResource RThTrialRing}" StrokeThickness="7" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,3,92,0" IsHitTestVisible="False"/>
+                            <Border Width="77" Height="77" CornerRadius="24" Background="{DynamicResource RThTrialIconBg}" BorderBrush="{DynamicResource RThTrialIconBorder}" BorderThickness="1" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="33,31,0,0">
+                                <Viewbox Width="39" Height="39"><Canvas Width="24" Height="24">
+                                    <Ellipse Width="16.2" Height="16.2" Canvas.Left="3.9" Canvas.Top="3.9" Stroke="{DynamicResource RThTrialIconFg}" StrokeThickness="1.8"/>
+                                    <Path Data="M12 7.4 V12.3 L15.1 14.1" Stroke="{DynamicResource RThTrialIconFg}" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                                </Canvas></Viewbox>
+                            </Border>
+                            <StackPanel HorizontalAlignment="Left" VerticalAlignment="Top" Margin="133,23,18,0">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="试用方案" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource RThTrialLabel}" VerticalAlignment="Center"/>
+                                    <TextBlock Text="TRIAL PLAN" FontFamily="Segoe UI" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource RThTrialLabel}" Opacity="0.78" Margin="8,1,0,0" VerticalAlignment="Center"/>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,5,0,0" Height="52">
+                                    <TextBlock x:Name="TrialValueText" Text="30 天" FontSize="48" FontWeight="Bold" Foreground="{DynamicResource RThTrialValue}" Margin="0,0,13,0" VerticalAlignment="Center"/>
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,2,0,0">
+                                        <Border Background="{DynamicResource RThTagBlueBg}" CornerRadius="9" Height="26" Padding="10,0" Margin="0,0,7,0">
+                                            <TextBlock x:Name="TrialBrokerText" Text="AMPGlobal" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource RThTagBlueFg}" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <Border Background="{DynamicResource RThTagWarmBg}" CornerRadius="9" Height="26" Padding="10,0">
+                                            <TextBlock Text="Demo" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource RThTagWarmFg}" VerticalAlignment="Center"/>
+                                        </Border>
+                                    </StackPanel>
+                                </StackPanel>
+                                <TextBlock Text="含协议签署、邮件激活与凭据归档，全程自动完成。" FontSize="14" Foreground="{DynamicResource RThBody}" Margin="0,5,0,0"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </Grid>
+
+                <!-- 第二行：晴空蓝主操作 / 玻璃注册设置 -->
+                <Grid Grid.Row="1" Margin="0,14,0,0">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="328"/><ColumnDefinition Width="718"/></Grid.ColumnDefinitions>
+                    <Border x:Name="HeroTile" Grid.Column="0" CornerRadius="26" BorderBrush="#47D6ECFF" BorderThickness="1" Background="{DynamicResource HeroBgBrush}" Margin="0,0,14,0" ClipToBounds="True" Cursor="Hand" MouseLeftButtonUp="HeroTile_Click" AutomationProperties.Name="开始注册">
+                        <Grid>
+                            <Border CornerRadius="26" BorderBrush="{DynamicResource HeroLip}" BorderThickness="0,0,0,4" IsHitTestVisible="False"/>
+                            <Ellipse Width="142" Height="142" Stroke="#1CFFFFFF" StrokeThickness="1" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-56,-58,0" IsHitTestVisible="False"/>
+                            <Ellipse Width="112" Height="112" Stroke="#13FFFFFF" StrokeThickness="1" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-35,-42,0" IsHitTestVisible="False"/>
+                            <Ellipse Width="110" Height="110" Stroke="#13FFFFFF" StrokeThickness="1" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="-64,0,0,-72" IsHitTestVisible="False"/>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="29,19,0,0" IsHitTestVisible="False">
+                                <Ellipse Width="5" Height="5" Fill="#FFE6A2" VerticalAlignment="Center" Margin="0,0,7,0"/>
+                                <TextBlock Text="RITHMIC DEMO" FontFamily="Segoe UI" FontSize="10.5" FontWeight="Bold" Foreground="#C7F0F8FF" VerticalAlignment="Center"/>
+                            </StackPanel>
+                            <TextBlock x:Name="HeroTitleText" Text="开始注册" FontSize="40" FontWeight="Bold" Foreground="White" Margin="29,42,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False"/>
+                            <TextBlock x:Name="HeroSubText" Text="创建临时邮箱，自动完成&#x0a;Rithmic 注册、协议与激活。" FontSize="14" Foreground="#F0F5FAFF" Margin="29,98,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" LineHeight="21" IsHitTestVisible="False"/>
+                            <Ellipse Width="6" Height="6" Fill="#F0FFE8AA" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,42,23,0" IsHitTestVisible="False"/>
+                            <Border Width="70" Height="70" CornerRadius="35" BorderBrush="#52FFFFFF" BorderThickness="1" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,48,26,0" IsHitTestVisible="False">
+                                <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#40FFFFFF" Offset="0"/><GradientStop Color="#13FFFFFF" Offset="1"/></LinearGradientBrush></Border.Background>
+                                <Grid>
+                                    <Viewbox x:Name="HeroPlayIcon" Width="27" Height="29" Margin="3,0,0,0">
+                                        <Canvas Width="27" Height="29"><Path Data="M4 3.5 C4 2.1 5.5 1.2 6.75 1.98 L23.75 12.48 C24.9 13.2 24.9 14.8 23.75 15.52 L6.75 26.02 C5.5 26.75 4 25.9 4 24.5 Z" Fill="White"/></Canvas>
+                                    </Viewbox>
+                                    <Canvas x:Name="HeroSpinner" Width="30" Height="30" Visibility="Collapsed">
+                                        <Ellipse Width="30" Height="30" Stroke="#47FFFFFF" StrokeThickness="3" Canvas.Left="0" Canvas.Top="0"/>
+                                        <Path Data="M15,1.5 A13.5,13.5 0 0 1 28.5,15" Stroke="White" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round">
+                                            <Path.RenderTransform><RotateTransform x:Name="SpinnerRotate" CenterX="15" CenterY="15" Angle="28"/></Path.RenderTransform>
+                                        </Path>
+                                    </Canvas>
+                                </Grid>
+                            </Border>
+                        </Grid>
+                    </Border>
+
+                    <Border x:Name="SettingsCard" Grid.Column="1" CornerRadius="26" BorderThickness="1" Background="{DynamicResource RThGlassBg}" BorderBrush="{DynamicResource RThGlassBorder}">
+                        <Border.Effect><DropShadowEffect Color="#3168AB" BlurRadius="22" ShadowDepth="7" Direction="270" Opacity="0.13" RenderingBias="Performance"/></Border.Effect>
+                        <Grid>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="24,17,0,0" Height="34">
+                                <Border Width="34" Height="34" CornerRadius="10" Background="{DynamicResource RThPathIconBg}">
+                                    <Viewbox Width="19" Height="19"><Canvas Width="24" Height="24">
+                                        <Path Data="M4 7 H12 M16 7 H20 M4 17 H8 M12 17 H20 M16 7 A2.15 2.15 0 1 1 11.7 7 A2.15 2.15 0 1 1 16 7 M12.15 17 A2.15 2.15 0 1 1 7.85 17 A2.15 2.15 0 1 1 12.15 17" Stroke="{DynamicResource RThPathIconFg}" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Fill="Transparent"/>
+                                    </Canvas></Viewbox>
+                                </Border>
+                                <TextBlock Text="注册设置" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource RThHeadline}" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                                <TextBlock Text="REGISTRATION" FontFamily="Segoe UI" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource RThFaint}" VerticalAlignment="Center" Margin="9,2,0,0"/>
+                            </StackPanel>
+                            <Button x:Name="ResetButton" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,17,24,0" Style="{StaticResource RThResetButton}" Click="ResetButton_Click" AutomationProperties.Name="重置注册环境" ToolTip="重置浏览器缓存与运行记录">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Viewbox Width="15" Height="15" Margin="0,0,6,0"><Canvas Width="24" Height="24"><Path Data="M4.5 10.2 A8 8 0 1 1 5.7 16 M4.5 5.4 V10.2 H9.3" Stroke="{DynamicResource RThResetFg}" StrokeThickness="1.9" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Fill="Transparent"/></Canvas></Viewbox>
+                                    <TextBlock Text="重置" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+
+                            <StackPanel x:Name="SettingsControls" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="24,66,0,0" Height="40">
+                                <StackPanel x:Name="TrialControlGroup" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,24,0">
+                                    <TextBlock x:Name="TrialControlLabel" Text="账号类型" FontSize="14" FontWeight="Medium" Foreground="{DynamicResource RThBody}" VerticalAlignment="Center" Margin="0,0,11,0"/>
+                                    <Border x:Name="TrialSegmentTrack" Width="158" Height="38" CornerRadius="13" BorderThickness="1" Background="{DynamicResource RThTrackBg}" BorderBrush="{DynamicResource RThTrackBorder}" Padding="3">
+                                        <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                            <Button x:Name="Trial14Button" Grid.Column="0" Content="14 天" Style="{StaticResource RThSegmentButton}" Click="Trial14_Click" AutomationProperties.Name="14 天试用"/>
+                                            <Button x:Name="Trial30Button" Grid.Column="1" Content="30 天" Style="{StaticResource RThSegmentButton}" Click="Trial30_Click" AutomationProperties.Name="30 天试用"/>
+                                        </Grid>
+                                    </Border>
+                                </StackPanel>
+                                <StackPanel x:Name="MailControlGroup" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock x:Name="MailControlLabel" Text="邮箱来源" FontSize="14" FontWeight="Medium" Foreground="{DynamicResource RThBody}" VerticalAlignment="Center" Margin="0,0,11,0"/>
+                                    <Border x:Name="MailSegmentTrack" Width="280" Height="38" CornerRadius="13" BorderThickness="1" Background="{DynamicResource RThTrackBg}" BorderBrush="{DynamicResource RThTrackBorder}" Padding="3">
+                                        <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                            <Button x:Name="MailTmButton" Grid.Column="0" Content="mail.tm" FontFamily="Segoe UI, Microsoft YaHei UI" Style="{StaticResource RThSegmentButton}" Click="MailTm_Click" AutomationProperties.Name="mail.tm 临时邮箱"/>
+                                            <Button x:Name="MailPlusButton" Grid.Column="1" Content="tempmail.plus" FontFamily="Segoe UI, Microsoft YaHei UI" Style="{StaticResource RThSegmentButton}" Click="MailPlus_Click" AutomationProperties.Name="tempmail.plus 临时邮箱"/>
+                                        </Grid>
+                                    </Border>
+                                </StackPanel>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="24,116,0,0" Height="20">
+                                <Ellipse Width="5" Height="5" Fill="{DynamicResource RThAccent}" VerticalAlignment="Center" Margin="0,0,7,0"/>
+                                <TextBlock x:Name="SettingsHintText" Text="选择试用时长与临时邮箱来源，点击左侧“开始注册”即可自动执行。" FontSize="13" Foreground="{DynamicResource RThMuted}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </Grid>
+
+                <!-- 第三行：实时日志 / 账号记录 -->
+                <Grid Grid.Row="2" Margin="0,14,0,0">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="592"/><ColumnDefinition Width="454"/></Grid.ColumnDefinitions>
+                    <Border x:Name="LogCard" Grid.Column="0" CornerRadius="26" BorderThickness="1" Background="{DynamicResource RThGlassBg}" BorderBrush="{DynamicResource RThGlassBorder}" Margin="0,0,14,0">
+                        <Border.Effect><DropShadowEffect Color="#3168AB" BlurRadius="22" ShadowDepth="7" Direction="270" Opacity="0.13" RenderingBias="Performance"/></Border.Effect>
+                        <Grid>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="24,17,0,0" Height="34">
+                                <Border Width="34" Height="34" CornerRadius="10" Background="{DynamicResource RThPathIconBg}">
+                                    <Viewbox Width="19" Height="19"><Canvas Width="24" Height="24">
+                                        <Path Data="M8.2 6.5 H19.2 M8.2 12 H19.2 M8.2 17.5 H19.2" Stroke="{DynamicResource RThPathIconFg}" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                        <Ellipse Width="2" Height="2" Canvas.Left="3.8" Canvas.Top="5.5" Fill="{DynamicResource RThPathIconFg}"/>
+                                        <Ellipse Width="2" Height="2" Canvas.Left="3.8" Canvas.Top="11" Fill="{DynamicResource RThPathIconFg}"/>
+                                        <Ellipse Width="2" Height="2" Canvas.Left="3.8" Canvas.Top="16.5" Fill="{DynamicResource RThPathIconFg}"/>
+                                    </Canvas></Viewbox>
+                                </Border>
+                                <TextBlock Text="运行日志" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource RThHeadline}" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                                <TextBlock Text="LIVE LOG" FontFamily="Segoe UI" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource RThFaint}" VerticalAlignment="Center" Margin="9,2,0,0"/>
+                            </StackPanel>
+                            <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,21,24,0" Height="26" CornerRadius="13" Padding="11,0" Background="{DynamicResource RThLogCountBg}">
+                                <TextBlock x:Name="LogCountText" Text="0 条" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource RThLogCountFg}" VerticalAlignment="Center"/>
+                            </Border>
+                            <Border CornerRadius="16" BorderThickness="1" Background="{DynamicResource RThLogWellBg}" BorderBrush="{DynamicResource RThLogWellBorder}" Margin="24,64,24,18" Padding="12,9,12,9">
+                                <ScrollViewer x:Name="LogScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0" Focusable="False">
+                                    <StackPanel x:Name="LogPanel" Orientation="Vertical"/>
+                                </ScrollViewer>
+                            </Border>
+                        </Grid>
+                    </Border>
+
+                    <Border x:Name="RecordsCard" Grid.Column="1" CornerRadius="26" BorderThickness="1" Background="{DynamicResource RThGlassBg}" BorderBrush="{DynamicResource RThGlassBorder}">
+                        <Border.Effect><DropShadowEffect Color="#3168AB" BlurRadius="22" ShadowDepth="7" Direction="270" Opacity="0.13" RenderingBias="Performance"/></Border.Effect>
+                        <Grid>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="24,17,0,0" Height="34">
+                                <Border Width="34" Height="34" CornerRadius="10" Background="{DynamicResource RThPathIconBg}">
+                                    <Viewbox Width="19" Height="19"><Canvas Width="24" Height="24">
+                                        <Rectangle Width="17" Height="14" Canvas.Left="3.5" Canvas.Top="5" RadiusX="3" RadiusY="3" Stroke="{DynamicResource RThPathIconFg}" StrokeThickness="1.8" Fill="Transparent"/>
+                                        <Ellipse Width="4" Height="4" Canvas.Left="6.7" Canvas.Top="8.3" Stroke="{DynamicResource RThPathIconFg}" StrokeThickness="1.7"/>
+                                        <Path Data="M5.5 16 C5.85 14.35 7 13.55 8.7 13.55 C10.4 13.55 11.55 14.35 11.9 16 M14.6 9.3 H18 M14.6 13 H18" Stroke="{DynamicResource RThPathIconFg}" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Fill="Transparent"/>
+                                    </Canvas></Viewbox>
+                                </Border>
+                                <TextBlock Text="账号记录" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource RThHeadline}" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                                <TextBlock Text="ACCOUNTS" FontFamily="Segoe UI" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource RThFaint}" VerticalAlignment="Center" Margin="9,2,0,0"/>
+                            </StackPanel>
+                            <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,21,24,0" Height="26" CornerRadius="13" Padding="11,0" Background="{DynamicResource RThLogCountBg}">
+                                <TextBlock x:Name="AccountCountText" Text="0 条" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource RThLogCountFg}" VerticalAlignment="Center"/>
+                            </Border>
+
+                            <Grid x:Name="RecordEmptyState" Margin="24,69,24,24">
+                                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <Border Width="66" Height="66" CornerRadius="33" HorizontalAlignment="Center" Background="{DynamicResource RThEmptyBg}" BorderBrush="{DynamicResource RThRecordBorder}" BorderThickness="1">
+                                        <Viewbox Width="30" Height="30" HorizontalAlignment="Center" VerticalAlignment="Center"><Canvas Width="24" Height="24">
+                                            <Rectangle Width="16" Height="14" Canvas.Left="4" Canvas.Top="5" RadiusX="3" RadiusY="3" Stroke="{DynamicResource RThAccent}" StrokeThickness="1.65" Fill="Transparent"/>
+                                            <Ellipse Width="4" Height="4" Canvas.Left="7" Canvas.Top="8.2" Stroke="{DynamicResource RThAccent}" StrokeThickness="1.65"/>
+                                            <Path Data="M5.7 16 C6.1 14.25 7.25 13.4 9 13.4 C10.75 13.4 11.9 14.25 12.3 16 M14.8 9.3 H17.3 M14.8 13 H17.3" Stroke="{DynamicResource RThAccent}" StrokeThickness="1.65" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Fill="Transparent"/>
+                                        </Canvas></Viewbox>
+                                    </Border>
+                                    <TextBlock Text="尚无账号记录" HorizontalAlignment="Center" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource RThHeadline}" Margin="0,12,0,0"/>
+                                    <TextBlock Text="注册成功后，账号、密码与试用信息会自动保存在这里。" HorizontalAlignment="Center" FontSize="13" Foreground="{DynamicResource RThMuted}" Margin="0,5,0,0"/>
+                                </StackPanel>
+                            </Grid>
+
+                            <Border x:Name="RecordItem" Visibility="Collapsed" HorizontalAlignment="Stretch" VerticalAlignment="Top" Margin="24,65,24,0" Padding="17,15,17,14" CornerRadius="18" BorderThickness="1" Background="{DynamicResource RThRecordBg}" BorderBrush="{DynamicResource RThRecordBorder}">
+                                <StackPanel>
+                                    <Grid Height="34">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="44"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="账号" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource RThMuted}" VerticalAlignment="Center"/>
+                                        <TextBlock x:Name="RecordEmailText" Grid.Column="1" FontFamily="Consolas, Microsoft YaHei UI" FontSize="15" FontWeight="Medium" Foreground="{DynamicResource RThHeadline}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,6,0" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                                        <Button x:Name="CopyEmailButton" Grid.Column="2" Style="{StaticResource RThCopyButton}" Click="CopyEmail_Click" AutomationProperties.Name="复制邮箱">
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Viewbox Width="13" Height="13" Margin="0,0,5,0"><Canvas Width="24" Height="24"><Rectangle Width="11" Height="11" Canvas.Left="8.5" Canvas.Top="8.5" RadiusX="2.3" RadiusY="2.3" Stroke="{DynamicResource RThBrowseFg}" StrokeThickness="1.8" Fill="Transparent"/><Path Data="M15.5 8.5 V6.8 A2.3 2.3 0 0 0 13.2 4.5 H6.8 A2.3 2.3 0 0 0 4.5 6.8 V13.2 A2.3 2.3 0 0 0 6.8 15.5 H8.5" Stroke="{DynamicResource RThBrowseFg}" StrokeThickness="1.8" Fill="Transparent"/></Canvas></Viewbox>
+                                                <TextBlock x:Name="CopyEmailLabel" Text="复制" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Button>
+                                    </Grid>
+                                    <Grid Height="34" Margin="0,4,0,0">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="44"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="密码" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource RThMuted}" VerticalAlignment="Center"/>
+                                        <TextBlock x:Name="RecordPasswordText" Grid.Column="1" FontFamily="Consolas, Microsoft YaHei UI" FontSize="15" FontWeight="Medium" Foreground="{DynamicResource RThHeadline}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,6,0" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                                        <Button x:Name="CopyPasswordButton" Grid.Column="2" Style="{StaticResource RThCopyButton}" Click="CopyPassword_Click" AutomationProperties.Name="复制密码">
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Viewbox Width="13" Height="13" Margin="0,0,5,0"><Canvas Width="24" Height="24"><Rectangle Width="11" Height="11" Canvas.Left="8.5" Canvas.Top="8.5" RadiusX="2.3" RadiusY="2.3" Stroke="{DynamicResource RThBrowseFg}" StrokeThickness="1.8" Fill="Transparent"/><Path Data="M15.5 8.5 V6.8 A2.3 2.3 0 0 0 13.2 4.5 H6.8 A2.3 2.3 0 0 0 4.5 6.8 V13.2 A2.3 2.3 0 0 0 6.8 15.5 H8.5" Stroke="{DynamicResource RThBrowseFg}" StrokeThickness="1.8" Fill="Transparent"/></Canvas></Viewbox>
+                                                <TextBlock x:Name="CopyPasswordLabel" Text="复制" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Button>
+                                    </Grid>
+                                    <Border Margin="0,11,0,0" Padding="0,11,0,0" BorderBrush="{DynamicResource RThRecordDivider}" BorderThickness="0,1,0,0">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Border Background="{DynamicResource RThTagBlueBg}" CornerRadius="8" Height="25" Padding="9,0" Margin="0,0,7,0">
+                                                <TextBlock x:Name="RecordTrialTag" Text="30 天 · AMPGlobal" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource RThTagBlueFg}" VerticalAlignment="Center"/>
+                                            </Border>
+                                            <Border Background="{DynamicResource RThTagGreenBg}" CornerRadius="8" Height="25" Padding="9,0" Margin="0,0,7,0">
+                                                <TextBlock x:Name="RecordStatusTag" Text="● 已激活" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource RThTagGreenFg}" VerticalAlignment="Center"/>
+                                            </Border>
+                                            <Border Background="{DynamicResource RThTagGrayBg}" CornerRadius="8" Height="25" Padding="9,0">
+                                                <TextBlock x:Name="RecordAgreementTag" Text="已签署 3 份协议" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource RThTagGrayFg}" VerticalAlignment="Center"/>
+                                            </Border>
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </Grid>
+        </Border>
+
+        <!-- 二次确认：应用内玻璃弹层，不调用阻塞式系统消息框。 -->
+        <Grid x:Name="ResetConfirmOverlay" Visibility="Collapsed" Background="{DynamicResource RThScrimBg}">
+            <Border Width="430" HorizontalAlignment="Center" VerticalAlignment="Center" CornerRadius="24" BorderThickness="1" Background="{DynamicResource RThGlassBg}" BorderBrush="{DynamicResource RThGlassBorder}" Padding="24,22,24,22">
+                <Border.Effect><DropShadowEffect Color="#061529" BlurRadius="38" ShadowDepth="12" Direction="270" Opacity="0.34" RenderingBias="Performance"/></Border.Effect>
+                <StackPanel>
+                    <TextBlock Text="重置注册环境" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource RThHeadline}"/>
+                    <TextBlock x:Name="ResetConfirmTitle" Text="确认清空本次运行状态？" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource RThHeadline}" Margin="0,12,0,0"/>
+                    <TextBlock x:Name="ResetConfirmMessage" Text="浏览器缓存、运行日志与本次账号记录将被清空，并重新创建一个临时邮箱。此操作不会删除已写入磁盘的历史归档。" TextWrapping="Wrap" FontSize="13.5" LineHeight="22" Foreground="{DynamicResource RThBody}" Margin="0,8,0,0"/>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
+                        <Button x:Name="ResetCancelButton" Content="取消" Style="{StaticResource RThDialogButton}" Click="ResetCancel_Click" AutomationProperties.Name="取消重置"/>
+                        <Button x:Name="ResetConfirmButton" Content="确认重置" Width="108" Margin="10,0,0,0" Style="{StaticResource RThDialogButton}" Background="{DynamicResource RThConfirmOkBg}" BorderBrush="{DynamicResource RThConfirmOkBorder}" Foreground="White" Click="ResetConfirm_Click" AutomationProperties.Name="确认重置"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

@@ -1,0 +1,446 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:d="http://schemas.microsoft.com/expression/blend/2008" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" x:Class="AtasToolbox.Views.XLauncherView" Focusable="False" FontFamily="Microsoft YaHei UI" UseLayoutRounding="True" SnapsToDevicePixels="True" TextOptions.TextFormattingMode="Display" TextOptions.TextRenderingMode="Grayscale" Loaded="MainWindow_Loaded" PreviewKeyDown="MainWindow_PreviewKeyDown"><UserControl.Resources>
+        <!-- 回滚符号：两枚圆头箭头首尾相接成环，沿用已确认的 3.0 符号。 -->
+        <Geometry x:Key="RollbackRingGeometry">M3 12a9 9 0 0 1 15-6.7L21 8 M21 3v5h-5 M21 12a9 9 0 0 1-15 6.7L3 16 M3 21v-5h5</Geometry>
+
+        <Style x:Key="WinButtonStyle" TargetType="Button">
+            <Setter Property="Width" Value="38"/><Setter Property="Height" Value="36"/>
+            <Setter Property="Background" Value="{DynamicResource TitleControlHoverBg}"/>
+            <Setter Property="BorderThickness" Value="0"/><Setter Property="Padding" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/><Setter Property="Focusable" Value="True"/>
+            <Setter Property="Template">
+                <Setter.Value><ControlTemplate TargetType="Button">
+                    <Border x:Name="Bg" CornerRadius="11" Background="{TemplateBinding Background}">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bg" Property="Opacity" Value="0.80"/></Trigger>
+                        <Trigger Property="IsPressed" Value="True"><Setter TargetName="Bg" Property="Opacity" Value="0.56"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate></Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="WinCloseButtonStyle" TargetType="Button" BasedOn="{StaticResource WinButtonStyle}">
+            <Setter Property="Background" Value="{DynamicResource TitleCloseBg}"/>
+        </Style>
+
+        <Style x:Key="ThemeToggleStyle" TargetType="ToggleButton">
+            <Setter Property="Width" Value="178"/><Setter Property="Height" Value="38"/>
+            <Setter Property="Cursor" Value="Hand"/><Setter Property="Focusable" Value="True"/>
+            <Setter Property="Template">
+                <Setter.Value><ControlTemplate TargetType="ToggleButton">
+                    <Border CornerRadius="19" Background="{DynamicResource ThemeTrackBg}" BorderBrush="{DynamicResource ThemeTrackBorder}" BorderThickness="1">
+                        <Grid>
+                            <Border x:Name="ThemeThumb" Width="85" Height="30" HorizontalAlignment="Left" VerticalAlignment="Center" CornerRadius="15" Background="{DynamicResource ThemeThumbBg}" BorderBrush="{DynamicResource ThemeThumbBorder}" BorderThickness="1">
+                                <Border.RenderTransform><TranslateTransform x:Name="ThemeThumbTransform" X="0"/></Border.RenderTransform>
+                            </Border>
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <Viewbox Width="15" Height="15"><Canvas Width="24" Height="24"><Ellipse Width="8.2" Height="8.2" Canvas.Left="7.9" Canvas.Top="7.9" Fill="{DynamicResource ThemeSunFg}"/><Path Data="M12 1.8v2.7 M12 19.5v2.7 M1.8 12h2.7 M19.5 12h2.7 M4.8 4.8 6.7 6.7 M17.3 17.3l1.9 1.9 M19.2 4.8l-1.9 1.9 M6.7 17.3l-1.9 1.9" Stroke="{DynamicResource ThemeSunFg}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/></Canvas></Viewbox>
+                                    <TextBlock Text="浅色" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource ThemeLightFg}" Margin="5,0,0,0" VerticalAlignment="Center"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <Viewbox Width="15" Height="15"><Canvas Width="24" Height="24"><Path Data="M20.7 15.1A8.7 8.7 0 0 1 8.9 3.3 8.8 8.8 0 1 0 20.7 15.1Z" Fill="{DynamicResource ThemeMoonFg}"/></Canvas></Viewbox>
+                                    <TextBlock Text="暗色" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource ThemeDarkFg}" Margin="5,0,0,0" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Grid>
+                        </Grid>
+                    </Border>
+                </ControlTemplate></Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="AutoSwitchStyle" TargetType="ToggleButton">
+            <Setter Property="Width" Value="42"/><Setter Property="Height" Value="24"/>
+            <Setter Property="Cursor" Value="Hand"/><Setter Property="Focusable" Value="True"/><Setter Property="SnapsToDevicePixels" Value="True"/>
+            <Setter Property="Template">
+                <Setter.Value><ControlTemplate TargetType="ToggleButton">
+                    <Grid Background="Transparent">
+                        <Border x:Name="AutoTrack" CornerRadius="12" Background="{DynamicResource SwitchTrackBg}" BorderBrush="{DynamicResource SwitchTrackBorder}" BorderThickness="1"/>
+                        <Ellipse Width="18" Height="18" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,3,0" Fill="{DynamicResource SwitchKnobBg}">
+                            <Ellipse.RenderTransform><TranslateTransform x:Name="AutoThumbTransform" X="0"/></Ellipse.RenderTransform>
+                            <Ellipse.Effect><DropShadowEffect BlurRadius="5" ShadowDepth="2" Direction="270" Color="#0C4182" Opacity="0.24"/></Ellipse.Effect>
+                        </Ellipse>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsChecked" Value="False"><Setter TargetName="AutoTrack" Property="Background" Value="{DynamicResource SwitchTrackOffBg}"/></Trigger>
+                        <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.55"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate></Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="PathEditButtonStyle" TargetType="Button">
+            <Setter Property="Height" Value="38"/><Setter Property="Padding" Value="12,0"/><Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Foreground" Value="{DynamicResource PathEditFg}"/><Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value><ControlTemplate TargetType="Button">
+                    <Border x:Name="EditChrome" CornerRadius="12" Background="{DynamicResource PathEditBg}" BorderBrush="{DynamicResource PathEditBorder}" BorderThickness="1" Padding="{TemplateBinding Padding}">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" TextElement.Foreground="{DynamicResource PathEditFg}"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="EditChrome" Property="Background" Value="{DynamicResource PathEditHoverBg}"/></Trigger>
+                        <Trigger Property="IsPressed" Value="True"><Setter TargetName="EditChrome" Property="Opacity" Value="0.72"/></Trigger>
+                        <Trigger Property="IsEnabled" Value="False"><Setter TargetName="EditChrome" Property="Opacity" Value="0.46"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate></Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="PathBrowseButtonStyle" TargetType="Button">
+            <Setter Property="Height" Value="38"/><Setter Property="Padding" Value="12,0"/><Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Foreground" Value="{DynamicResource PathBrowseFg}"/><Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value><ControlTemplate TargetType="Button">
+                    <Border x:Name="BrowseChrome" CornerRadius="12" Background="{DynamicResource PathBrowseBg}" BorderBrush="{DynamicResource PathBrowseBorder}" BorderThickness="1" Padding="{TemplateBinding Padding}">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" TextElement.Foreground="{DynamicResource PathBrowseFg}"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="BrowseChrome" Property="Background" Value="{DynamicResource PathBrowseHoverBg}"/></Trigger>
+                        <Trigger Property="IsPressed" Value="True"><Setter TargetName="BrowseChrome" Property="Opacity" Value="0.72"/></Trigger>
+                        <Trigger Property="IsEnabled" Value="False"><Setter TargetName="BrowseChrome" Property="Opacity" Value="0.46"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate></Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="HeroButtonStyle" TargetType="Button">
+            <Setter Property="BorderThickness" Value="0"/><Setter Property="Background" Value="Transparent"/><Setter Property="Padding" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/><Setter Property="Focusable" Value="True"/>
+            <Setter Property="Template">
+                <Setter.Value><ControlTemplate TargetType="Button">
+                    <Grid x:Name="Chrome" Background="Transparent">
+                        <Border CornerRadius="34" Background="{DynamicResource HeroLipBrush}"/>
+                        <Border x:Name="HeroFace" Height="278" VerticalAlignment="Top" CornerRadius="34" Background="{DynamicResource HeroBgBrush}" BorderBrush="{DynamicResource HeroBorderBrush}" BorderThickness="1">
+                            <Border.Effect><DropShadowEffect BlurRadius="25" ShadowDepth="6" Direction="270" Color="#176CD9" Opacity="0.19" RenderingBias="Performance"/></Border.Effect>
+                            <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
+                        </Border>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="HeroFace" Property="Opacity" Value="0.975"/></Trigger>
+                        <Trigger Property="IsPressed" Value="True"><Setter TargetName="HeroFace" Property="Opacity" Value="0.89"/></Trigger>
+                        <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Chrome" Property="Opacity" Value="0.62"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate></Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="RollbackButtonStyle" TargetType="Button">
+            <Setter Property="BorderThickness" Value="0"/><Setter Property="Background" Value="Transparent"/><Setter Property="Padding" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/><Setter Property="Focusable" Value="True"/>
+            <Setter Property="Template">
+                <Setter.Value><ControlTemplate TargetType="Button">
+                    <Grid x:Name="Chrome" Background="Transparent">
+                        <Border CornerRadius="31" Background="{DynamicResource RollbackLipBrush}" Margin="0,3,0,0"/>
+                        <Border x:Name="BackFace" Height="297" VerticalAlignment="Top" CornerRadius="31" Background="{DynamicResource RollbackBgBrush}" BorderBrush="{DynamicResource RollbackBorderBrush}" BorderThickness="1">
+                            <Border.Effect><DropShadowEffect BlurRadius="24" ShadowDepth="5" Direction="270" Color="#DC745F" Opacity="0.18" RenderingBias="Performance"/></Border.Effect>
+                            <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
+                        </Border>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="BackFace" Property="Opacity" Value="0.955"/></Trigger>
+                        <Trigger Property="IsPressed" Value="True"><Setter TargetName="BackFace" Property="Opacity" Value="0.84"/></Trigger>
+                        <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Chrome" Property="Opacity" Value="0.58"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate></Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="ModalCancelButtonStyle" TargetType="Button">
+            <Setter Property="Height" Value="46"/><Setter Property="Foreground" Value="{DynamicResource ModalCancelFg}"/><Setter Property="FontSize" Value="15.5"/><Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/><Setter Property="Padding" Value="0"/>
+            <Setter Property="Template">
+                <Setter.Value><ControlTemplate TargetType="Button">
+                    <Border x:Name="CancelChrome" CornerRadius="15" Background="{DynamicResource ModalCancelBg}" BorderBrush="{DynamicResource ModalCancelBorder}" BorderThickness="1">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="CancelChrome" Property="Background" Value="{DynamicResource ModalCancelHoverBg}"/></Trigger>
+                        <Trigger Property="IsPressed" Value="True"><Setter TargetName="CancelChrome" Property="Opacity" Value="0.72"/></Trigger>
+                        <Trigger Property="IsEnabled" Value="False"><Setter TargetName="CancelChrome" Property="Opacity" Value="0.5"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate></Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="ModalConfirmButtonStyle" TargetType="Button">
+            <Setter Property="Height" Value="46"/><Setter Property="Foreground" Value="{DynamicResource ModalConfirmFg}"/><Setter Property="FontSize" Value="15.5"/><Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Cursor" Value="Hand"/><Setter Property="Padding" Value="0"/>
+            <Setter Property="Template">
+                <Setter.Value><ControlTemplate TargetType="Button">
+                    <Grid x:Name="ConfirmRoot" Background="Transparent">
+                        <Border CornerRadius="15" Background="{DynamicResource ModalConfirmBg}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="{DynamicResource ModalConfirmHoverBg}" TargetName="ConfirmRoot"/></Trigger>
+                        <Trigger Property="IsPressed" Value="True"><Setter Property="Opacity" Value="0.82"/></Trigger>
+                        <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.42"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate></Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid><Grid Margin="24,16,24,16">
+                    <Grid.RowDefinitions><RowDefinition Height="148"/><RowDefinition Height="14"/><RowDefinition Height="470"/></Grid.RowDefinitions>
+
+                    <Grid Grid.Row="0">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="550"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <!-- 运行岛 -->
+                        <Border Grid.Column="0" CornerRadius="31" Background="{DynamicResource RunIslandBg}" BorderBrush="{DynamicResource RunIslandBorder}" BorderThickness="1">
+                            <Border.Effect><DropShadowEffect BlurRadius="22" ShadowDepth="5" Direction="270" Color="#3075C5" Opacity="0.11" RenderingBias="Performance"/></Border.Effect>
+                            <Grid>
+                                <Ellipse Width="68" Height="68" Stroke="{DynamicResource RunRingStroke}" StrokeThickness="13" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,10,20,0" IsHitTestVisible="False"/>
+                                <Grid Margin="26,0,20,0" VerticalAlignment="Center">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <Border Grid.Column="0" Width="84" Height="84" CornerRadius="26" Background="{DynamicResource RunIconBg}" BorderBrush="{DynamicResource RunIconBorder}" BorderThickness="1">
+                                        <Viewbox Width="40" Height="40" RenderTransformOrigin="0.5,0.5">
+                                            <Viewbox.RenderTransform><RotateTransform x:Name="RunIconRotate" Angle="0"/></Viewbox.RenderTransform>
+                                            <Canvas Width="24" Height="24">
+                                                <Path Data="M4.4 17.5a8.7 8.7 0 1 1 15.2 0" Stroke="{DynamicResource RunIconFg}" StrokeThickness="1.65" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Opacity="0.55"/>
+                                                <Path Data="M12 12.7 15.9 8" Stroke="{DynamicResource RunIconFg}" StrokeThickness="1.9" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                                <Ellipse Width="3.4" Height="3.4" Canvas.Left="10.3" Canvas.Top="11.4" Fill="{DynamicResource RunIconFg}"/>
+                                                <Path Data="M4.4 17.5h15.2" Stroke="{DynamicResource RunIconFg}" StrokeThickness="1.65" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                            </Canvas>
+                                        </Viewbox>
+                                    </Border>
+                                    <StackPanel Grid.Column="1" Margin="23,0,0,0" VerticalAlignment="Center">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="运行状态" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource RunLabelFg}"/>
+                                            <TextBlock Text="RUNTIME" FontFamily="Segoe UI" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource FaintFg}" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" Margin="0,1,0,0">
+                                            <TextBlock x:Name="RunValueText" Text="未运行" FontSize="46" FontWeight="Bold" Foreground="{DynamicResource RunValueFg}"/>
+                                            <Border x:Name="RunPillBorder" Height="28" CornerRadius="14" Background="{DynamicResource RunPillBg}" Padding="10,0,11,1" Margin="12,0,0,0" VerticalAlignment="Center">
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <Ellipse x:Name="RunPillDot" Width="6" Height="6" Fill="{DynamicResource RunPillDotBg}" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                                    <TextBlock x:Name="RunPillText" Text="等待启动" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource RunPillFg}" VerticalAlignment="Center"/>
+                                                </StackPanel>
+                                            </Border>
+                                        </StackPanel>
+                                        <TextBlock x:Name="RunSubText" Text="就绪后可启动 ATAS X，并停留在登录界面。" FontSize="15" Foreground="{DynamicResource BodyFg}" Margin="0,0,0,0" TextWrapping="Wrap" MaxHeight="40" LineHeight="20"/>
+                                    </StackPanel>
+                                </Grid>
+                            </Grid>
+                        </Border>
+
+                        <!-- 登录岛 -->
+                        <Border Grid.Column="2" CornerRadius="31" Background="{DynamicResource LoginIslandBg}" BorderBrush="{DynamicResource LoginIslandBorder}" BorderThickness="1">
+                            <Border.Effect><DropShadowEffect BlurRadius="22" ShadowDepth="5" Direction="270" Color="#B88939" Opacity="0.10" RenderingBias="Performance"/></Border.Effect>
+                            <Grid>
+                                <Ellipse Width="68" Height="68" Stroke="{DynamicResource LoginRingStroke}" StrokeThickness="13" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,10,18,0" IsHitTestVisible="False"/>
+                                <Grid Margin="26,0,16,0" VerticalAlignment="Center">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <Border Grid.Column="0" Width="84" Height="84" CornerRadius="26" Background="{DynamicResource LoginIconBg}" BorderBrush="{DynamicResource LoginIconBorder}" BorderThickness="1">
+                                        <Viewbox Width="40" Height="40"><Canvas Width="24" Height="24">
+                                            <Ellipse Width="17" Height="17" Canvas.Left="3.5" Canvas.Top="3.5" Stroke="{DynamicResource LoginIconFg}" StrokeThickness="1.65"/>
+                                            <Path Data="M12 7.1v5.2l3.3 2" Stroke="{DynamicResource LoginIconFg}" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                                        </Canvas></Viewbox>
+                                    </Border>
+                                    <StackPanel Grid.Column="1" Margin="23,0,0,0" VerticalAlignment="Center">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="登录状态" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource LoginLabelFg}"/>
+                                            <TextBlock Text="LICENSE SESSION" FontFamily="Segoe UI" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource FaintFg}" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" Margin="0,1,0,0">
+                                            <TextBlock x:Name="LoginValueText" Text="未登录" FontSize="46" FontWeight="Bold" Foreground="{DynamicResource LoginValueFg}"/>
+                                            <StackPanel x:Name="TierRow" Orientation="Horizontal" Margin="11,0,0,0" VerticalAlignment="Center">
+                                                <Border x:Name="TierLiveBorder" Height="29" CornerRadius="10" Background="{DynamicResource TierLiveBg}" BorderBrush="{DynamicResource TierLiveBorder}" BorderThickness="1" Padding="10,0,10,1">
+                                                    <TextBlock Text="Live" FontFamily="Segoe UI" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource TierLiveFg}" VerticalAlignment="Center"/>
+                                                </Border>
+                                                <Border x:Name="TierUltraBorder" Height="29" CornerRadius="10" Background="{DynamicResource TierUltraBg}" BorderBrush="{DynamicResource TierUltraBorder}" BorderThickness="1" Padding="10,0,10,1" Margin="7,0,0,0">
+                                                    <TextBlock Text="Ultra" FontFamily="Segoe UI" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource TierUltraFg}" VerticalAlignment="Center"/>
+                                                </Border>
+                                            </StackPanel>
+                                        </StackPanel>
+                                        <TextBlock x:Name="LoginSubText" Text="登录交由您手动完成，账号与工作区由您选择。" FontSize="15" Foreground="{DynamicResource BodyFg}" Margin="0,0,0,0" TextWrapping="Wrap" MaxHeight="40" LineHeight="20"/>
+                                    </StackPanel>
+                                </Grid>
+                            </Grid>
+                        </Border>
+                    </Grid>
+
+                    <Grid Grid.Row="2">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="328"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <Grid Grid.Column="0">
+                            <Grid.RowDefinitions><RowDefinition Height="282"/><RowDefinition Height="14"/><RowDefinition Height="174"/></Grid.RowDefinitions>
+
+                            <!-- 主操作：饱和天空蓝大浮岛。 -->
+                            <Button x:Name="StartButton" Grid.Row="0" Style="{StaticResource HeroButtonStyle}" Click="StartButton_Click" AutomationProperties.Name="一键启动">
+                                <Grid IsHitTestVisible="False">
+                                    <Ellipse Width="132" Height="132" Stroke="{DynamicResource HeroOrbitStroke}" StrokeThickness="1" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,13,21,0"/>
+                                    <Ellipse Width="98" Height="98" Stroke="{DynamicResource HeroOrbitSoftStroke}" StrokeThickness="1" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,30,38,0"/>
+                                    <Ellipse Width="116" Height="30" Fill="{DynamicResource HeroCloudFill}" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="28,0,0,33" RenderTransformOrigin="0.5,0.5">
+                                        <Ellipse.RenderTransform><RotateTransform Angle="-11"/></Ellipse.RenderTransform>
+                                    </Ellipse>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="26,21,0,0">
+                                        <Ellipse Width="5" Height="5" Fill="{DynamicResource HeroDotBase}" VerticalAlignment="Center"/>
+                                        <TextBlock Text="LAUNCH PAD" FontFamily="Segoe UI" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource HeroKickerFg}" Margin="7,0,0,0"/>
+                                    </StackPanel>
+                                    <Border Width="80" Height="80" CornerRadius="40" Background="{DynamicResource HeroEmblemBg}" BorderBrush="{DynamicResource HeroEmblemBorder}" BorderThickness="1" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,49,0,0">
+                                        <Viewbox Width="35" Height="35" Margin="5,0,0,0"><Canvas Width="24" Height="24"><Path Data="M7.6 5.3c-.5-.3-1.1.1-1.1.7v12c0 .6.6 1 1.1.7l10.7-6c.5-.3.5-1.1 0-1.4l-10.7-6Z" Fill="#FFFFFFFF"/></Canvas></Viewbox>
+                                    </Border>
+                                    <TextBlock Text="一键启动" FontSize="44" FontWeight="Bold" Foreground="{DynamicResource HeroTitleFg}" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,136,0,0"/>
+                                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,200,0,0">
+                                        <TextBlock Text="启动 ATAS X" FontSize="15.5" FontWeight="SemiBold" Foreground="{DynamicResource HeroBodyFg}" HorizontalAlignment="Center"/>
+                                        <TextBlock Text="自动部署 · 手动登录" FontSize="12.5" FontWeight="Medium" Foreground="{DynamicResource HeroHintFg}" HorizontalAlignment="Center" Margin="0,3,0,0"/>
+                                    </StackPanel>
+                                </Grid>
+                            </Button>
+
+                            <!-- 常驻琥珀提醒，不能误触为回滚按钮。 -->
+                            <Border Grid.Row="2" CornerRadius="30" Background="{DynamicResource WarnBgBrush}" BorderBrush="{DynamicResource WarnBorderBrush}" BorderThickness="1" Padding="20,16,17,13">
+                                <Grid>
+                                    <Ellipse Width="68" Height="68" Stroke="{DynamicResource WarnRingStroke}" StrokeThickness="11" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,5,-17" IsHitTestVisible="False"/>
+                                    <StackPanel>
+                                        <StackPanel Orientation="Horizontal" Height="36">
+                                            <Border Width="36" Height="36" CornerRadius="12" Background="{DynamicResource WarnIconBg}" BorderBrush="{DynamicResource WarnIconBorder}" BorderThickness="1">
+                                                <Viewbox Width="21" Height="21"><Canvas Width="24" Height="24">
+                                                    <Path Data="M10.4 4.6a1.85 1.85 0 0 1 3.2 0l8 14a1.8 1.8 0 0 1-1.6 2.7H4a1.8 1.8 0 0 1-1.6-2.7l8-14Z" Stroke="{DynamicResource WarnIconFg}" StrokeThickness="1.7" StrokeLineJoin="Round"/>
+                                                    <Path Data="M12 9.1v4.5" Stroke="{DynamicResource WarnIconFg}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                                    <Ellipse Width="2.1" Height="2.1" Canvas.Left="10.95" Canvas.Top="15.45" Fill="{DynamicResource WarnIconFg}"/>
+                                                </Canvas></Viewbox>
+                                            </Border>
+                                            <TextBlock Text="回滚前提醒" FontSize="14.5" FontWeight="SemiBold" Foreground="{DynamicResource NoticeBodyFg}" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                        <TextBlock Text="请先完全退出 ATASX" FontSize="24" FontWeight="Bold" Foreground="{DynamicResource NoticeStrongFg}" Margin="0,6,0,0"/>
+                                        <TextBlock Text="关闭主程序与托盘图标后再执行回滚。" FontSize="14" Foreground="{DynamicResource NoticeBodyFg}" Margin="0,4,0,0"/>
+                                        <TextBlock Text="仅清除本地解锁组件 · 原始备份保留" FontSize="12.5" Foreground="{DynamicResource NoticeMutedFg}" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </Grid>
+
+                        <Grid Grid.Column="2">
+                            <Grid.RowDefinitions><RowDefinition Height="156"/><RowDefinition Height="14"/><RowDefinition Height="300"/></Grid.RowDefinitions>
+
+                            <!-- 右列上方：横排安装路径，按钮与长路径省略都在同一真实控件内。 -->
+                            <Border x:Name="PathCard" Grid.Row="0" CornerRadius="29" Background="{DynamicResource GlassBgBrush}" BorderBrush="{DynamicResource GlassBorderBrush}" BorderThickness="1" Padding="20,14,18,12">
+                                <Border.Effect><DropShadowEffect BlurRadius="22" ShadowDepth="5" Direction="270" Color="#376BA8" Opacity="0.10" RenderingBias="Performance"/></Border.Effect>
+                                <Grid>
+                                    <Grid.RowDefinitions><RowDefinition Height="32"/><RowDefinition Height="54"/><RowDefinition Height="19"/></Grid.RowDefinitions>
+                                    <Grid Grid.Row="0">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <Border Grid.Column="0" Width="32" Height="32" CornerRadius="10" Background="{DynamicResource PathIconBg}" VerticalAlignment="Center">
+                                            <Viewbox Width="18" Height="18"><Canvas Width="24" Height="24"><Path Data="M3.5 7.4c0-1 .8-1.8 1.8-1.8h4.2l2.1 2.2h7c1 0 1.9.8 1.9 1.9v8.1c0 1-.8 1.8-1.9 1.8H5.3c-1 0-1.8-.8-1.8-1.8V7.4Z" Stroke="{DynamicResource PathIconFg}" StrokeThickness="1.7" StrokeLineJoin="Round"/><Path Data="M3.8 10.2h16.3" Stroke="{DynamicResource PathIconFg}" StrokeThickness="1.25" Opacity="0.45"/></Canvas></Viewbox>
+                                        </Border>
+                                        <TextBlock Grid.Column="1" Text="ATASX 安装路径" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource InkFg}" Margin="9,0,0,0" VerticalAlignment="Center"/>
+                                        <Border x:Name="PathBadge" Grid.Column="2" Height="25" CornerRadius="13" Background="{DynamicResource PathBadgeBg}" BorderBrush="{DynamicResource PathBadgeBorder}" BorderThickness="1" Padding="8,0,8,1" Margin="8,0,0,0" VerticalAlignment="Center">
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Viewbox x:Name="PathGlyphCheck" Width="13" Height="13" Margin="0,0,4,0"><Canvas Width="24" Height="24"><Ellipse Width="17.6" Height="17.6" Canvas.Left="3.2" Canvas.Top="3.2" Stroke="{DynamicResource PathBadgeFg}" StrokeThickness="1.65"/><Path Data="M7.8 12.1l2.9 2.9 5.6-6.1" Stroke="{DynamicResource PathBadgeFg}" StrokeThickness="1.9" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox>
+                                                <Viewbox x:Name="PathGlyphError" Width="13" Height="13" Margin="0,0,4,0" Visibility="Collapsed"><Canvas Width="24" Height="24"><Ellipse Width="17.6" Height="17.6" Canvas.Left="3.2" Canvas.Top="3.2" Stroke="{DynamicResource PathBadgeFg}" StrokeThickness="1.7"/><Path Data="M12 7.3v5.8" Stroke="{DynamicResource PathBadgeFg}" StrokeThickness="1.9" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/><Ellipse Width="2.2" Height="2.2" Canvas.Left="10.9" Canvas.Top="15.4" Fill="{DynamicResource PathBadgeFg}"/></Canvas></Viewbox>
+                                                <Viewbox x:Name="PathGlyphManual" Width="13" Height="13" Margin="0,0,4,0" Visibility="Collapsed"><Canvas Width="24" Height="24"><Path Data="M4.2 19.8 4.8 16 15.6 5.2a1.7 1.7 0 0 1 2.4 0l.8.8a1.7 1.7 0 0 1 0 2.4L8 19.2l-3.8.6Z" Stroke="{DynamicResource PathBadgeFg}" StrokeThickness="1.65" StrokeLineJoin="Round"/><Path Data="m14.1 6.7 3.2 3.2" Stroke="{DynamicResource PathBadgeFg}" StrokeThickness="1.65"/></Canvas></Viewbox>
+                                                <TextBlock x:Name="PathStatusText" Text="已检测" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource PathBadgeFg}" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <ToggleButton x:Name="AutoSwitchButton" Grid.Column="4" Style="{StaticResource AutoSwitchStyle}" Click="AutoSwitchButton_Click" VerticalAlignment="Center" AutomationProperties.Name="自动检测安装目录" ToolTip="自动检测安装目录"/>
+                                        <TextBlock Grid.Column="5" Text="自动检测" FontSize="14" FontWeight="Medium" Foreground="{DynamicResource BodyFg}" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                    </Grid>
+
+                                    <Border Grid.Row="1" Height="54" Margin="0,8,0,0" CornerRadius="17" Background="{DynamicResource PathFieldBg}" BorderBrush="{DynamicResource PathFieldBorder}" BorderThickness="1" Padding="14,0,6,0">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                            <Viewbox Grid.Column="0" Width="17" Height="17" Margin="0,0,8,0" VerticalAlignment="Center" IsHitTestVisible="False"><Canvas Width="24" Height="24"><Path Data="M7.4 9.3 10.2 12l-2.8 2.7M12.4 14.9h4.2" Stroke="{DynamicResource PathFieldIcon}" StrokeThickness="1.85" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox>
+                                            <TextBlock x:Name="PathDisplay" Grid.Column="1" FontFamily="Consolas, Microsoft YaHei UI" FontSize="15" FontWeight="Medium" Foreground="{DynamicResource PathValueFg}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" Margin="0,0,9,0"/>
+                                            <TextBox x:Name="PathEditor" Grid.Column="1" Visibility="Collapsed" FontFamily="Consolas, Microsoft YaHei UI" FontSize="15" FontWeight="Medium" Foreground="{DynamicResource PathValueFg}" Background="Transparent" BorderThickness="0" Padding="0" Margin="0,0,9,0" VerticalContentAlignment="Center" TextWrapping="NoWrap" AcceptsReturn="False" KeyDown="PathEditor_KeyDown" AutomationProperties.Name="手动输入 ATASX 安装路径"/>
+                                            <Button x:Name="ManualEditButton" Grid.Column="2" Style="{StaticResource PathEditButtonStyle}" Click="ManualEditButton_Click" VerticalAlignment="Center" AutomationProperties.Name="手动修改安装路径" ToolTip="手动修改安装路径">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Viewbox Width="15" Height="15" Margin="0,0,6,0"><Canvas Width="24" Height="24"><Path Data="M4.2 19.8 4.8 16 15.6 5.2a1.7 1.7 0 0 1 2.4 0l.8.8a1.7 1.7 0 0 1 0 2.4L8 19.2l-3.8.6Z" Stroke="{DynamicResource PathEditFg}" StrokeThickness="1.65" StrokeLineJoin="Round"/><Path Data="m14.1 6.7 3.2 3.2" Stroke="{DynamicResource PathEditFg}" StrokeThickness="1.65"/></Canvas></Viewbox>
+                                                    <TextBlock x:Name="ManualEditLabel" Text="手动修改" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource PathEditFg}" VerticalAlignment="Center"/>
+                                                </StackPanel>
+                                            </Button>
+                                            <Button x:Name="BrowseButton" Grid.Column="3" Style="{StaticResource PathBrowseButtonStyle}" Click="BrowseButton_Click" Margin="8,0,0,0" VerticalAlignment="Center" AutomationProperties.Name="浏览或选择 ATASX 安装目录" ToolTip="手动浏览并选择安装目录">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Viewbox Width="15" Height="15" Margin="0,0,6,0"><Canvas Width="24" Height="24"><Path Data="M3.5 7.2c0-.9.7-1.6 1.6-1.6h4.2l2 2.1h7.5c.9 0 1.7.7 1.7 1.7v2.1" Stroke="{DynamicResource PathBrowseFg}" StrokeThickness="1.65" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/><Path Data="M3.5 10.3v6.8c0 .9.7 1.6 1.6 1.6h7.6M13.2 17.7a3.4 3.4 0 1 0 0-.1M21 20.5l-3.2-3.2" Stroke="{DynamicResource PathBrowseFg}" StrokeThickness="1.65" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/></Canvas></Viewbox>
+                                                    <TextBlock Text="浏览 / 选择目录" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource PathBrowseFg}" VerticalAlignment="Center"/>
+                                                </StackPanel>
+                                            </Button>
+                                        </Grid>
+                                    </Border>
+
+                                    <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,6,0,0" VerticalAlignment="Center">
+                                        <Ellipse Width="5" Height="5" Fill="{DynamicResource SwitchDot}" Opacity="0.76" VerticalAlignment="Center"/>
+                                        <TextBlock x:Name="AutoHintText" Text="自动检测已开启，优先识别正在运行的 ATAS X 实例。" FontSize="13" Foreground="{DynamicResource MutedFg}" Margin="7,0,0,0" VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+
+                            <Grid Grid.Row="2">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="242"/><ColumnDefinition Width="16"/><ColumnDefinition Width="468"/></Grid.ColumnDefinitions>
+                                <!-- 珊瑚回滚岛：真实 Button，保留两箭头闭环与确认层。 -->
+                                <Button x:Name="RollbackButton" Grid.Column="0" Style="{StaticResource RollbackButtonStyle}" Click="RollbackButton_Click" AutomationProperties.Name="一键回滚">
+                                    <Grid IsHitTestVisible="False">
+                                        <Ellipse Width="165" Height="165" Stroke="{DynamicResource RollbackRingStroke}" StrokeThickness="15" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,20,10,0"/>
+                                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                            <Border Width="72" Height="72" CornerRadius="36" Background="{DynamicResource RollbackIconBg}" BorderBrush="{DynamicResource RollbackIconBorder}" BorderThickness="1">
+                                                <Viewbox Width="34" Height="34"><Canvas Width="24" Height="24"><Path Data="{StaticResource RollbackRingGeometry}" Stroke="{DynamicResource RollbackIconFg}" StrokeThickness="2.15" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox>
+                                            </Border>
+                                            <TextBlock Text="一键回滚" FontSize="32" FontWeight="Bold" Foreground="{DynamicResource RollbackFg}" HorizontalAlignment="Center" Margin="0,16,0,0"/>
+                                            <Border Width="26" Height="2" CornerRadius="1" Background="{DynamicResource RollbackFg}" Opacity="0.38" HorizontalAlignment="Center" Margin="0,13,0,0"/>
+                                            <TextBlock Text="先完全退出 ATASX" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource RollbackFg}" HorizontalAlignment="Center" Margin="0,12,0,0"/>
+                                            <TextBlock Text="恢复官方授权配置" FontSize="14.5" FontWeight="Medium" Foreground="{DynamicResource RollbackHintFg}" HorizontalAlignment="Center" Margin="0,3,0,0"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </Button>
+
+                                <!-- 右下：紧凑动态日志，最多保留最近五条，长文案省略并提供完整提示。 -->
+                                <Border Grid.Column="2" CornerRadius="31" Background="{DynamicResource LogBgBrush}" BorderBrush="{DynamicResource LogBorderBrush}" BorderThickness="1" Padding="22,19,22,12">
+                                    <Border.Effect><DropShadowEffect BlurRadius="22" ShadowDepth="5" Direction="270" Color="#3B6CA8" Opacity="0.085" RenderingBias="Performance"/></Border.Effect>
+                                    <Grid>
+                                        <Grid.RowDefinitions><RowDefinition Height="32"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                                        <Ellipse Width="88" Height="88" Stroke="{DynamicResource LogRuleDecor}" StrokeThickness="14" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,18,22" IsHitTestVisible="False"/>
+                                        <Grid Grid.Row="0">
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                            <Border Grid.Column="0" Width="32" Height="32" CornerRadius="10" Background="{DynamicResource PathIconBg}">
+                                                <Viewbox Width="17" Height="17"><Canvas Width="24" Height="24"><Path Data="M8.6 6.3h11 M8.6 12h11 M8.6 17.7h11" Stroke="{DynamicResource PathIconFg}" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/><Path Data="M4.6 6.3h.01 M4.6 12h.01 M4.6 17.7h.01" Stroke="{DynamicResource PathIconFg}" StrokeThickness="2.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/></Canvas></Viewbox>
+                                            </Border>
+                                            <TextBlock Grid.Column="1" Text="简短日志" FontSize="19" FontWeight="Bold" Foreground="{DynamicResource LogHeadlineFg}" Margin="9,0,0,0" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="2" Text="ACTIVITY" FontFamily="Segoe UI" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource FaintFg}" Margin="8,1,0,0" VerticalAlignment="Center"/>
+                                            <Border Grid.Column="4" Height="25" CornerRadius="12.5" Background="{DynamicResource LogCountBg}" Padding="10,0,10,1" VerticalAlignment="Center">
+                                                <TextBlock x:Name="LogCountText" Text="0 条" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource LogCountFg}" VerticalAlignment="Center"/>
+                                            </Border>
+                                        </Grid>
+                                        <Border Grid.Row="1" Height="1" Background="{DynamicResource LogDividerBrush}" Margin="0,10,0,0"/>
+                                        <StackPanel x:Name="LogRows" Grid.Row="2" VerticalAlignment="Center" Margin="0,3,0,2"/>
+                                        <Border Grid.Row="3" BorderBrush="{DynamicResource LogDividerBrush}" BorderThickness="0,1,0,0" Padding="0,8,0,0">
+                                            <Grid>
+                                                <TextBlock Text="LOCAL ACTIVITY" FontFamily="Segoe UI" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource FaintFg}" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                                    <Ellipse Width="5" Height="5" Fill="{DynamicResource SwitchDot}" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                                    <TextBlock Text="仅保留最近动态" FontSize="11.5" FontWeight="Medium" Foreground="{DynamicResource FaintFg}" VerticalAlignment="Center"/>
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                    </Grid>
+                                </Border>
+                            </Grid>
+                        </Grid>
+                    </Grid>
+                </Grid>
+
+                <Border x:Name="ModalLayer" CornerRadius="32" Background="{DynamicResource ModalScrim}" Visibility="Collapsed" Panel.ZIndex="100">
+                    <Border Width="640" HorizontalAlignment="Center" VerticalAlignment="Center" CornerRadius="26" Padding="30,26,30,24" Background="{DynamicResource ModalBgBrush}" BorderBrush="{DynamicResource ModalBorderBrush}" BorderThickness="1">
+                        <Border.Effect><DropShadowEffect BlurRadius="38" ShadowDepth="10" Direction="270" Color="#09182D" Opacity="0.28" RenderingBias="Performance"/></Border.Effect>
+                        <StackPanel>
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <Border Grid.Column="0" Width="52" Height="52" CornerRadius="16" Background="{DynamicResource ModalIconBg}" BorderBrush="{DynamicResource ModalIconBorder}" BorderThickness="1">
+                                    <Viewbox Width="27" Height="27"><Canvas Width="24" Height="24"><Path Data="M10.4 4.6a1.85 1.85 0 0 1 3.2 0l8 14a1.8 1.8 0 0 1-1.6 2.7H4a1.8 1.8 0 0 1-1.6-2.7l8-14Z" Stroke="{DynamicResource ModalIconFg}" StrokeThickness="1.75" StrokeLineJoin="Round"/><Path Data="M12 9.1v4.5" Stroke="{DynamicResource ModalIconFg}" StrokeThickness="2.05" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/><Ellipse Width="2.2" Height="2.2" Canvas.Left="10.9" Canvas.Top="15.4" Fill="{DynamicResource ModalIconFg}"/></Canvas></Viewbox>
+                                </Border>
+                                <StackPanel Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock Text="请先完全退出 ATASX" FontSize="26" FontWeight="Bold" Foreground="{DynamicResource ModalTitleFg}"/>
+                                    <TextBlock Text="准备执行一键回滚，恢复官方授权配置。" FontSize="14.5" Foreground="{DynamicResource ModalBodyFg}" Margin="0,4,0,0"/>
+                                </StackPanel>
+                            </Grid>
+                            <TextBlock Text="请关闭 ATAS X 主程序，并右键系统托盘图标退出。回滚仅清理本地解锁组件并关闭 StartupHook，不改动主程序、历史备份或官方安装脚本。" FontSize="16" Foreground="{DynamicResource ModalBodyFg}" TextWrapping="Wrap" LineHeight="26" Margin="0,18,0,0"/>
+                            <Border Margin="0,16,0,0" CornerRadius="14" Background="{DynamicResource ModalHintBg}" BorderBrush="{DynamicResource ModalHintBorder}" BorderThickness="1" Padding="14,10">
+                                <TextBlock x:Name="ModalRuntimeHint" Text="请确认 ATASX 已完全退出；确认后将仅清理本地解锁组件。" FontSize="14.5" Foreground="{DynamicResource ModalHintFg}" TextWrapping="Wrap" LineHeight="22"/>
+                            </Border>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
+                                <Button x:Name="ModalCancelButton" Width="126" Style="{StaticResource ModalCancelButtonStyle}" Content="取消" Click="ModalCancelButton_Click" AutomationProperties.Name="取消回滚"/>
+                                <Button x:Name="ModalConfirmButton" Width="170" Style="{StaticResource ModalConfirmButtonStyle}" Content="确认回滚" Click="ModalConfirmButton_Click" Margin="10,0,0,0" AutomationProperties.Name="确认回滚"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </Border>
+            </Grid></UserControl>

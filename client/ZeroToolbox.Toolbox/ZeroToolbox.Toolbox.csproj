@@ -1,0 +1,62 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <PlatformTarget>x64</PlatformTarget>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AssemblyName>ZeroToolbox</AssemblyName>
+    <RootNamespace>AtasToolbox</RootNamespace>
+    <ApplicationIcon>Classic\Assets\ATASLauncherB.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- The retained desktop UI uses the original DPI-aware manifest and one
+         legacy nullable annotation while nullable analysis is disabled there. -->
+    <NoWarn>$(NoWarn);CS8632;WFO0003</NoWarn>
+    <Version>1.3.0</Version>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <Product>ATAS工具箱</Product>
+    <AssemblyTitle>ATAS工具箱 · ZeroToolbox 授权整合版</AssemblyTitle>
+    <Description>ATAS工具箱：经典版、ATAS X 与 Rithmic 账号注册，集成 ZeroToolbox 设备授权与签名自更新</Description>
+    <DebugType>None</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+    <Deterministic>true</Deterministic>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <SatelliteResourceLanguages>zh-Hans</SatelliteResourceLanguages>
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ZeroToolbox.Core\ZeroToolbox.Core.csproj" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.16.3" />
+    <EmbeddedResource Include="Rithmic\RithmicAutoRegister.rithmicre.common_old.onnx">
+      <LogicalName>RithmicAutoRegister.rithmicre.common_old.onnx</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Rithmic\RithmicAutoRegister.rithmicre.charset_old.txt">
+      <LogicalName>RithmicAutoRegister.rithmicre.charset_old.txt</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Classic\Assets\ATAS.Unlock.Hook.dll">
+      <LogicalName>ATASLauncherB.ATAS.Unlock.Hook.dll.bin</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Classic\Assets\0Harmony.dll">
+      <LogicalName>ATASLauncherB.0Harmony.dll.bin</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Classic\Assets\runtimeconfig.template.json">
+      <LogicalName>ATASLauncherB.RuntimeConfig.template.json</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="ATASX\Assets\ATAS.X.Unlock.Hook.dll">
+      <LogicalName>ATASXL.Backend.ATAS.X.Unlock.Hook.dll.bin</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="ATASX\Assets\0Harmony.dll">
+      <LogicalName>ATASXL.Backend.0Harmony.dll.bin</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="ATASX\Assets\runtimeconfig.template.json">
+      <LogicalName>ATASXL.Backend.RuntimeConfig.template.json</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="ATASX\Assets\runtimeconfig.official.json">
+      <LogicalName>ATASXL.Backend.RuntimeConfig.official.json</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+</Project>

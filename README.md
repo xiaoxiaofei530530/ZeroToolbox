@@ -1,8 +1,8 @@
 # ZeroToolbox
 
-Windows 客户端授权与自更新底座：卡密激活、服务器到期校验、设备解绑/撤销、ECDSA P-256 签名更新、Windows 启动器事务回滚。服务端按 **Cloudflare Workers Free + D1 Free** 设计，升级包放 GitHub 公共仓库 Releases，不依赖自定义域名、VPS、R2 或付费套餐。
+Windows 桌面工具箱及其授权与自更新底座：保留原 WPF 工具箱的 Classic、ATASX 与 Rithmic 界面，先完成卡密激活、在线有效期校验和更新门槛，再创建业务界面。包含设备解绑/撤销、ECDSA P-256 签名更新与 Windows 启动器事务回滚。服务端按 **Cloudflare Workers Free + D1 Free** 设计，升级包放 GitHub 公共仓库 Releases，不依赖自定义域名、VPS、R2 或付费套餐。
 
-> **当前发行状态（2026-12-22）**：授权 API 已部署在 Cloudflare Workers + D1，支持**有限期与永久许可**（Worker `0dc31f5d-e24e-4c13-bca9-07e57610e10d`）。正式客户端 **1.2.0** 已从提交 [`adaf8ef`](https://github.com/xiaoxiaofei530530/ZeroToolbox/commit/adaf8efa6256252dbc73377d761ed03223f9117e) 构建，公开于 [GitHub Releases v1.2.0](https://github.com/xiaoxiaofei530530/ZeroToolbox/releases/tag/v1.2.0)，签名清单已登记为线上活跃版本。使用正式公开的 1.1.1 客户端完成了从公网更新到 1.2.0 的下载、验签、安装、启动器切换及许可证保留实测；使用正式公开的 1.2.0 主包完成了永久许可的激活、重绑、解绑与撤销实测。独立自包含发卡面板 **1.1.0** 继续单独分发，不随客户端自动更新。旧 1.1.1 客户端可接收本次可选升级，但**永久卡密必须由 1.2.0 或更新版本的客户端激活**；不要把永久卡密发给仍在旧版的客户。客户端生产地址为 `https://zero-toolbox-auth.xiaoxiaofei530.workers.dev`，升级清单的签名信任根固定在正式客户端构建中。源码默认仍是占位配置；自己部署时请换成自己的 D1、密钥与仓库。
+> **当前发行状态（2026-12-22）**：授权 API 已部署在 Cloudflare Workers + D1，支持**有限期与永久许可**（Worker `0dc31f5d-e24e-4c13-bca9-07e57610e10d`）。此前公开的 **1.2.0** 是独立的 WinForms 激活/更新窗口，不含工具箱业务，不能作为成品交付；其公开记录保留在文末。仓库现已完成 **1.3.0 整合版**：授权与更新接入保留的 WPF 原程序，只有通过线上授权和更新门槛才实例化工具箱业务。正式发行与最终下载校验值见文末 1.3.0 发行记录。独立自包含发卡面板 **1.1.0** 继续单独分发，不随客户端自动更新。**永久卡密必须由支持 `permanent` 的客户端激活**；不要把永久卡密发给旧版客户。生产地址为 `https://zero-toolbox-auth.xiaoxiaofei530.workers.dev`，升级清单的签名信任根固定在正式客户端构建中。源码默认仍是占位配置；自己部署时请换成自己的 D1、密钥与仓库。
 
 完整的公开、设备端和管理端接口、字段限制、错误语义、签名规范及发布命令见 [API 参考](docs/API.md)。
 
@@ -10,15 +10,15 @@ Windows 客户端授权与自更新底座：卡密激活、服务器到期校验
 
 | 模块 | 位置 | 作用 |
 | --- | --- | --- |
-| Windows 主程序与界面 | `client/ZeroToolbox.App` | WinForms 激活/校验/更新窗口，另有 JSON CLI |
+| Windows 主程序与业务界面 | `client/ZeroToolbox.Toolbox` | 1.3.0 起交付的 WPF 整合入口；保留原 Classic / ATASX / Rithmic 业务界面，外层为蓝白激活门、更新窗口与在线心跳门禁 |
 | 核心库 | `client/ZeroToolbox.Core` | API 客户端、DPAPI 凭据、许可证状态、清单验签、下载校验、事务安装 |
-| 启动器 | `client/ZeroToolbox.Launcher` | 首次解压包自举；启动正常版本；上次更新中断时回滚 |
+| 启动器与旧壳 | `client/ZeroToolbox.Launcher`、`client/ZeroToolbox.App` | 启动器负责首次自举、恢复中断事务与启动新整合版；`App` 是保留的 1.2.0 WinForms 授权壳源码，不再作为 1.3.0 发行程序的界面 |
 | 授权服务 | `server/worker` | TypeScript Worker；`/api/activate`、`/api/check`、`/api/update` 与管理接口 |
 | 运营工具 | `ops/ZeroToolbox.Ops` | 生成密钥、签名清单、注册版本、生成卡密、查询/解绑/撤销 |
 | 管理员发卡面板 | `ops/ZeroToolbox.IssuerPanel` | 独立 WPF 入口；只生成新卡密并原子交付一次性明文 CSV，不保存历史 |
 | 发布脚本 | `ops/scripts` | 构建 Windows 包、生成校验值、登记签名版本；可选 GitHub 发布 |
 
-这是授权底座，不包含具体行业的业务功能、Web 管理后台、支付/自动发卡、离线宽限或绕过 Windows 原生依赖的“绝对防破解”。把业务窗体接到授权成功后即可复用整套卡密与更新链路。
+1.3.0 的发行入口是整合了授权、更新和原工具箱业务的桌面程序，不再只启动一个激活窗口。它不包含 Web 管理后台、支付/自动发卡、离线宽限或绕过 Windows 原生依赖的“绝对防破解”。仓库内发布的整合是受保护的发行入口；用户原有的独立旧成品不是受管更新版本，管理员应引导他们改用整合版并停止分发旧独立入口。
 
 ## 2. 安全模型
 
@@ -29,7 +29,8 @@ Windows 客户端授权与自更新底座：卡密激活、服务器到期校验
 - **更新不可伪造**：发布清单用离线 ECDSA P-256 私钥签名；客户端与 Worker 两端验签。主客户端只信任构建时注入的公钥，不信任服务器临时换钥。清单签名绑定 version、URL、大小、SHA-256、最低版本、强制标记等全部字段。
 - **下载失败即拒绝**：只允许 HTTPS 与批准的 GitHub Releases 前缀；校验实际大小与 SHA-256；中断/不匹配的临时包删除。ZIP 解压有路径穿越与体积限制。
 - **事务更新与自检**：解压到新版本目录，运行新程序 `--self-test --expected-version`，通过后才切换 `current.json`；失败移除候选并保持旧版本。启动器会恢复上次未完成的切换。
-- **强制更新是服务端信号**：当 `current < min_version` 或发布清单 `mandatory=true` 时 `/api/update` 返回强制标记；界面阻止普通“在线校验”并引导升级。真正业务功能仍应调用统一的授权/版本门禁，不能只靠按钮颜色；如需阻止旧版本继续使用，需停用其版本或撤销对应许可证。
+- **更新门槛先于业务**：当 `current < min_version` 或发布清单 `mandatory=true` 时，1.3.0 整合入口在启动器校验凭据和更新信息之后只显示强制更新窗口，不创建原业务窗体；普通关闭被阻止，安装仍要验签、核对包大小/摘要、候选自检并事务切换。可选更新可稍后处理，不打断已授权业务。旧独立程序不在这层本地门禁内，若需停止某个外部旧版本的发行，应停用/撤回相应发布版本并仅分发新整合包。
+- **运行期在线门禁**：整合入口启动时用 DPAPI 设备令牌向正式 `/api/check` 在线确认许可证，再确认更新。进入业务后按默认 30 秒间隔继续在线校验；收到撤销、到期或解绑等拒绝后立即关闭业务并返回激活窗口。短暂网络故障记录为延迟校验，不把已确认的本地令牌误删；应用退出后没有离线宽限。许可证到期或撤销由服务端决定，本地没有修改有效期的设置。
 - **可以防御的成本边界**：它阻止共享卡密、手改本地到期时间、伪造升级包；不是硬件不可克隆。拥有管理员权限且能复制同一 Windows 用户 DPAPI 上下文与安装 ID 的攻击者仍可复制令牌；客户端为 .NET 程序，也可被熟练逆向。要提高成本可再加 Authenticode 代码签名、混淆、服务端关键功能与商业风控。
 
 ## 3. 本地验证（不消耗云资源）
@@ -84,14 +85,14 @@ dotnet run --project ops\ZeroToolbox.Ops\ZeroToolbox.Ops.csproj -- list-licenses
 
 `--permanent` 与 `--duration-days` 互斥；永久卡密不需要伪造天数。两种交付 CSV 都沿用 `id,card_code,duration_seconds` 三列表头，有限行第三列为整数秒，永久行写 UTF-8 文本 `永久`。管理端用显式布尔列识别永久，不通过解析这一文本列判断授权状态。
 
-本地联调包运行示例（用 `build-release.ps1 -AllowLoopbackDevelopment` 构建，固定连接 `http://127.0.0.1:8787`，不能作为公网发行物；正式包默认连接生产 API）：
+整合入口本地联调包运行示例（用 `build-release.ps1 -Version 1.3.0 -AllowLoopbackDevelopment` 构建，固定连接 `http://127.0.0.1:8787`，不能作为公网发行物；正式包默认连接生产 API）：
 
 ```powershell
-Expand-Archive dist\releases\1.2.0\ZeroToolbox-1.2.0-win-x64.zip -DestinationPath C:\Temp\ZeroToolbox-demo
+Expand-Archive dist\releases\1.3.0\ZeroToolbox-1.3.0-win-x64.zip -DestinationPath C:\Temp\ZeroToolbox-demo
 C:\Temp\ZeroToolbox-demo\ZeroToolbox.exe --cli activate --api http://127.0.0.1:8787 --data-dir C:\Temp\ZeroToolbox-data
 ```
 
-卡密可用 `$env:ZEROTOOLBOX_CARD` 传给 `--cli activate`，避免落进 PowerShell 历史。GUI 双击 `ZeroToolbox.exe` 使用构建时注入的 API 地址；`--data-dir` 可隔离测试状态，默认路径为 `%LocalAppData%\ZeroToolbox`。CLI 支持 `activate`、`check`、`update-check`、`update-apply`，输出 JSON，失败退出码非 0。
+卡密可用 `$env:ZEROTOOLBOX_CARD` 传给 `--cli activate`，避免落进 PowerShell 历史。GUI 双击 `ZeroToolbox.exe` 使用构建时注入的 API 地址；`--data-dir` 可隔离测试状态，默认路径为 `%LocalAppData%\ZeroToolbox`。整合入口支持 `activate`、`check`、`update-check`、`update-apply` 无界面 CLI，输出 JSON，失败退出码非 0；`--heartbeat-seconds` 仅用于隔离测试调整在线校验间隔。只从已核验的目录启动程序，`--api` 等诊断参数不会改变签名的来源信任根。
 
 ### 一级包为什么会自举
 
@@ -127,14 +128,14 @@ C:\Temp\ZeroToolbox-demo\ZeroToolbox.exe --cli activate --api http://127.0.0.1:8
 
 ```powershell
 gh auth status
-powershell -File ops\scripts\build-release.ps1 -Version 1.2.0 -ApiBaseUrl https://zero-toolbox-auth.<你的子域>.workers.dev -ReleaseRepo OWNER/REPO
-powershell -File ops\scripts\publish-release.ps1 -Version 1.2.0 -ApiBaseUrl https://zero-toolbox-auth.<你的子域>.workers.dev -ReleaseRepo OWNER/REPO -PrivateKeyFile ..\.secrets\keys\release-signing-private.pem -AdminTokenFile ..\.secrets\admin-token.txt -TargetCommit <已推送提交SHA> -MinVersion 1.0.0
+powershell -File ops\scripts\build-release.ps1 -Version 1.3.0 -ApiBaseUrl https://zero-toolbox-auth.<你的子域>.workers.dev -ReleaseRepo OWNER/REPO
+powershell -File ops\scripts\publish-release.ps1 -Version 1.3.0 -ApiBaseUrl https://zero-toolbox-auth.<你的子域>.workers.dev -ReleaseRepo OWNER/REPO -PrivateKeyFile ..\.secrets\keys\release-signing-private.pem -AdminTokenFile ..\.secrets\admin-token.txt -TargetCommit <已推送提交SHA> -MinVersion 1.0.0
 ```
 
 `publish-release.ps1` 会：构建并自检候选 → 创建 GitHub draft release 并上传两个 ZIP → 发布 → 下载公开附件验证实际大小与 SHA-256 → 调用 `sign-manifest` 和 `register-release.ps1` 将签名清单登记到 Worker。它拒绝覆盖已有 tag。若 GitHub 下载 CDN 尚在传播，脚本会重试；附件已发布但登记失败时，只重跑 `register-release.ps1`，不要重复上传。
 
 - 正式发行主附件是 `ZeroToolbox-<版本>-win-x64.zip`，合并 app 与 launcher；本次构建也会生成单独 launcher ZIP 供诊断，但发行应让客户下载主附件。
-- `build-release.ps1 -AllowLoopbackDevelopment` 仅供本地联调，允许 `http://127.0.0.1:8787`；不要用该开关构建公网发行物。当前 `dist\releases\1.2.0` 是连接生产 API 的正式公开构建，`dist\releases\1.1.1` 是仍留在 GitHub Releases 的历史版本；本地联调包只用于第 3 节的自测流程。
+- `build-release.ps1 -AllowLoopbackDevelopment` 仅供本地联调，允许 `http://127.0.0.1:8787`；不要用该开关构建公网发行物。`dist\releases\1.3.0` 从整合后的 WPF 项目框架依赖发布，随输出携带 WebView2/ONNX Runtime 等本地依赖，客户机需 .NET 10 Desktop Runtime；`dist\releases\1.2.0` 与 `1.1.1` 是公开历史版本，不原地覆盖。
 - `sign-manifest`、`verify-envelope`、`hash` 都是独立 Ops 命令。私钥丢失将无法再发布可信升级；请做离线备份。私钥泄漏应立即换钥并发布绑定新公钥的新主版本，旧客户端不能靠服务器临时换钥救回。
 - 新版本必须使用更大的语义化版本号。发布前保持 `min_version` 不高于当前旧客户；`-Mandatory` 或提高最低版本会强制升级。撤回版本：Ops `withdraw --version <v> --platform win-x64 --api ... --admin-token-file ...`，已装该版本不会被远程卸载，只是不再被推荐。
 - 当前 ZIP 为框架依赖发布，客户需要安装 .NET 10 Desktop Runtime；未购买 Authenticode 代码签名证书，因此首次下载可能出现 SmartScreen 提示。正式销售建议在可信构建机上加代码签名。
@@ -216,3 +217,34 @@ pwsh -File ops\scripts\build-issuer-panel.ps1
 - 正式公开的 1.2.0 主包从 GitHub 附件重新下载并先核对 217562 字节和上述 SHA-256，再用独立隔离的数据目录直接激活新永久测试卡（不发 `--api` 覆盖，使用内嵌正式地址）：返回 `license.permanent:true`、`expires_at:null`、`status:active`，首次 `activated_at` 为 `2026-12-22T13:43:39.672Z`。新进程再次 `check` 退出码 0，许可 ID 与激活时间保持，`permanent:true` 且 `expires_at:null`；本地存在 DPAPI 设备令牌，不含明文卡密。同一卡在第二设备激活退出码 1（`already_bound`），未写出设备令牌。
 - 正式公开的 1.2.0 还完成了永久许可生命周期实测：通过交付面板内的自包含 Ops 解绑，回执 `changed:true`、`expiry_preserved:true`；原设备 `check` 退出码 1（`invalid_token`）且本地 DPAPI 令牌被清除。同一张卡在全新设备重新激活成功，许可证 ID 和原首次 `activated_at` 不变，仍为 `permanent:true`、`expires_at:null`，新进程校验成功。随后撤销此永久测试许可及升级测试用有限许可，回执均为 `status:revoked`、`changed:true`；正式永久设备与升级后的正式有限设备重新校验均退出码 1（`license_revoked`）并清除本地令牌。
 - 发布后的生产管理列表共 9 条许可记录（含本轮新的 1 张永久、1 张 1 天有限期测试卡，以及部署以来所有隔离验收记录），状态**全部为 `revoked`**，未留下可用的生产测试卡；验收明文 CSV、DPAPI 状态和临时解包目录已清理，不随源码、安装包或源码快照交付。最终回归：客户端 **79/79**、发卡面板 **22/22** 通过，Worker `tsc --noEmit` 通过。管理员仍应只为已安装 1.2.0 或更新正式客户端的客户发放永久卡密。
+
+## 8. 整合原 WPF 工具箱（1.3.0）
+
+1.2.0 的 `ZeroToolbox.App` 只是 WinForms 授权壳，不能进入原工具箱业务。1.3.0 将完整原 WPF 工程迁入 `client/ZeroToolbox.Toolbox`，沿用原 `ATAS工具箱` / `AtasToolbox` 标识、窗口图标、原 Classic、ATASX、Rithmic 视图与启动/注册资源，并将目标框架对齐仓库的 `net10.0-windows`，直接引用 `ZeroToolbox.Core`。相对原目录，保留的 44 个业务与资源文件中只有两个 `App` 启动文件为接入门禁而修改；原 `MainWindow`、业务视图与后端 XAML/代码保持原样，没有用空壳替代，也没有改动原 `成品\ATAS工具箱.exe` 或用户其它文件。
+
+`App.OnStartup` 不再直接实例化原 `MainWindow`，而是创建 `Hosting.ToolboxSession`，按以下状态流转：
+
+- **无有效凭据 → 蓝白授权门**：只有一个卡密输入框；输入用密码框遮罩，只提交到固定正式 `/api/activate`，成功后清空内存输入。Caps Lock/粘贴/回车/进度/错误均可视化；空卡、无效卡、已绑定、网络错误显示中文可操作提示。不增加服务器地址、测试秒数、绕过或注册入口。
+- **已有 DPAPI 凭据 → 启动校验窗**：原业务尚未创建。先调用 Core `LicenseService.CheckAsync` 在线确认；永久/有限及撤销/解绑/过期沿用 Core 判定。被服务拒绝则清除本机无主令牌回授权门；网络或服务暂时不可用时保留凭据与授权状态，提示稍后重试，不把“暂时断网”误报为已激活。
+- **授权通过 → 更新门槛**：显式检查 `/api/update` 的签名清单与当前版本；强制或低于 `min_version` 时关闭启动校验窗，仅保留蓝白强制更新窗，不创建原 `MainWindow`。可选更新在同一外观下允许“稍后更新”或立即升级，不阻止工具箱使用。验签失败或更新信息不可确认时不进入业务，可修复网络后重试。
+- **更新通过 → 原工具箱**：此时才创建原 `MainWindow` 并交给 WPF 生命周期管理；因此关闭业务窗退出进程，不会残留隐藏的授权壳，也不需要原业务自己处理授权。
+- **运行期间持续校验**：进入业务后启动后台在线 `/api/check`（默认每 30 秒，仅隔离测试可调）；串行执行避免重叠。若续检收到撤销、过期、解绑后的 `invalid_token` 等拒绝，立即停止定时器、关闭更新/业务窗、清除本地无主令牌并返回授权门显示对应中文原因。短暂 Http/网络异常只记入本地运行日志并延后重试，不误杀当前会话；程序退出后没有离线宽限。
+- **更新安装**：使用 Core 已验证的 `UpdateInstaller.DownloadAsync` / `ApplyAsync`；显示下载、校验、安装、自检、切换阶段和进度，成功后重新进入受管版本。失败保留原版本并显示原因。发布包由启动器校验/切换，不修改或绕过原启动器的签名和回滚规则。
+
+授权与更新窗口放在 `Hosting/AuthorizationWindow.xaml`、`StartupWindow.xaml`、`UpdateWindow.xaml`；纯矢量图标/圆角/淡蓝卡面，延续原工具箱的蓝白语言。`ToolboxOptions`、`ToolboxSession`、`HeadlessCommands` 提供嵌入正式 API、隔离数据目录与可选 `--heartbeat-seconds` 测试参数。`ZeroToolbox.exe --self-test --expected-version <版本> --data-dir <目录>` 供 `UpdateInstaller` 在切换前运行：验证版本、原 WPF 程序集存在、Core 可加载以及安装目录原子写入，不连接网络、不弹 UI、不接触真实用户目录。`--cli activate|check|update-check|update-apply` 保留给运维/自动验收，不出现于桌面上。
+
+构建与验证：
+
+```powershell
+# 编译整合入口（需要 .NET 10 SDK）
+dotnet build client\ZeroToolbox.Toolbox\ZeroToolbox.Toolbox.csproj -c Release
+
+# 离线核心回归（79 项）与发卡面板回归（22 项）
+dotnet run --project client\ZeroToolbox.Tests\ZeroToolbox.Tests.csproj -c Release
+dotnet run --project ops\ZeroToolbox.IssuerPanel.Tests\ZeroToolbox.IssuerPanel.Tests.csproj -c Release
+
+# 从仓库根构建正式、嵌入生产 API 的整合包；默认拒绝明文 HTTP
+powershell -File ops\scripts\build-release.ps1 -Version 1.3.0 -ApiBaseUrl https://zero-toolbox-auth.xiaoxiaofei530.workers.dev -ReleaseRepo xiaoxiaofei530530/ZeroToolbox
+```
+
+原有 C# Core 的 79 项测试继续全通过；整合层另外用隔离 mock Worker、正式测试卡密、真实 DPAPI/受管目录及实机 WPF UIAutomation 验收：空/无效卡错误、永久激活后进入原工具箱、心跳在线撤销立即退出并回授权门、可选更新可稍后、强制更新无关闭/稍后路径且不实例化原业务、签名篡改拒绝并可重试恢复、临时断网不误删凭据。发布前验证记录只使用隔离数据根、模拟账户与可撤销测试卡；不记录或交付令牌/卡密明文。正式发布与线上验证见下节。

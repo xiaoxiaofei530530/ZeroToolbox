@@ -1,0 +1,191 @@
+<Window x:Class="AtasToolbox.Hosting.AuthorizationWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="ATAS工具箱 · 许可证激活"
+        Width="660" Height="720"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        ResizeMode="NoResize" WindowStartupLocation="CenterScreen"
+        ShowInTaskbar="True" UseLayoutRounding="True" SnapsToDevicePixels="True"
+        FontFamily="Microsoft YaHei UI" TextOptions.TextFormattingMode="Display">
+    <Window.Resources>
+        <Style x:Key="CardInput" TargetType="{x:Type TextBox}">
+            <Setter Property="Height" Value="58"/>
+            <Setter Property="FontFamily" Value="Consolas, Microsoft YaHei UI"/>
+            <Setter Property="FontSize" Value="17"/>
+            <Setter Property="Foreground" Value="#13233F"/>
+            <Setter Property="CaretBrush" Value="#176BF1"/>
+            <Setter Property="Background" Value="#F5F8FD"/>
+            <Setter Property="BorderBrush" Value="#D6E2F2"/>
+            <Setter Property="BorderThickness" Value="1.5"/>
+            <Setter Property="Padding" Value="16,0"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type TextBox}">
+                        <Border x:Name="InputBorder" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="14">
+                            <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}"
+                                          VerticalAlignment="Center" Focusable="False"
+                                          HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="InputBorder" Property="BorderBrush" Value="#3B91FF"/>
+                                <Setter TargetName="InputBorder" Property="Background" Value="#FAFCFF"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="InputBorder" Property="Opacity" Value="0.62"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Border Margin="20" CornerRadius="30" Background="{StaticResource WindowSurface}"
+            BorderBrush="#E3EDFA" BorderThickness="1">
+        <Border.Effect>
+            <DropShadowEffect Color="#294D84" BlurRadius="36" ShadowDepth="10" Opacity="0.20" Direction="270"/>
+        </Border.Effect>
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="70"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- Draggable brand header -->
+            <Grid Grid.Row="0" Margin="30,18,22,0" Background="Transparent"
+                  MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Width="38" Height="38" CornerRadius="12" Background="{StaticResource BrandGradient}">
+                        <Grid>
+                            <Path Data="M 19,11 L 28,15.5 L 28,22.5 C 28,27 24,30 19,32 C 14,30 10,27 10,22.5 L 10,15.5 Z"
+                                  Fill="White" Opacity="0.96"/>
+                            <Path Data="M 14.5,21 L 17.8,24.2 L 23.5,18.3" Stroke="#176BF1" StrokeThickness="2.3"
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                        </Grid>
+                    </Border>
+                    <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="ZeroToolbox" FontSize="16" FontWeight="Bold" Foreground="#13233F"/>
+                        <TextBlock Text="授权中心  ·  ATAS 工具箱" FontSize="11.5" Foreground="#718198" Margin="0,1,0,0"/>
+                    </StackPanel>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Style="{StaticResource WindowControlButton}" Content="─" ToolTip="最小化"
+                            AutomationProperties.AutomationId="AuthMinimizeButton" Click="MinimizeButton_Click"/>
+                    <Button Style="{StaticResource WindowControlButton}" Content="×" FontSize="19" ToolTip="关闭"
+                            AutomationProperties.AutomationId="AuthCloseButton" Click="CloseButton_Click"/>
+                </StackPanel>
+            </Grid>
+
+            <StackPanel Grid.Row="1" Margin="34,8,34,0">
+                <!-- Hero -->
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Margin="0,8,8,0">
+                        <Border HorizontalAlignment="Left" Background="#E4EFFF" CornerRadius="11" Padding="10,5">
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse Width="7" Height="7" Fill="#1BAE8D" VerticalAlignment="Center"/>
+                                <TextBlock Text="设备授权  ·  在线校验" FontSize="12" Foreground="#245DA8" FontWeight="SemiBold"
+                                           Margin="7,0,0,0"/>
+                            </StackPanel>
+                        </Border>
+                        <TextBlock Text="激活 ATAS工具箱" FontSize="31" FontWeight="SemiBold" Foreground="#13233F"
+                                   Margin="0,15,0,0"/>
+                        <TextBlock Text="输入一次卡密，完成设备绑定。&#x0a;验证通过后直接进入工具箱。" FontSize="14"
+                                   Foreground="#596B83" LineHeight="24" Margin="0,10,0,0"/>
+                    </StackPanel>
+                    <Border Grid.Column="1" Width="112" Height="112" CornerRadius="34" Background="{StaticResource BrandGradient}"
+                            VerticalAlignment="Top" Margin="0,4,2,0">
+                        <Border.Effect>
+                            <DropShadowEffect Color="#176BF1" BlurRadius="24" ShadowDepth="8" Opacity="0.24" Direction="270"/>
+                        </Border.Effect>
+                        <Grid>
+                            <Ellipse Width="128" Height="128" Stroke="#30FFFFFF" StrokeThickness="1" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-42,-42,0,0"/>
+                            <Ellipse Width="74" Height="74" Stroke="#26FFFFFF" StrokeThickness="1" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-20,-24"/>
+                            <Canvas Width="58" Height="66" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <Path Data="M 17,29 L 17,21 C 17,7 41,7 41,21 L 41,29" Stroke="White" StrokeThickness="6"
+                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                <Border Canvas.Left="8" Canvas.Top="27" Width="42" Height="33" CornerRadius="10" Background="White"/>
+                                <Ellipse Canvas.Left="25" Canvas.Top="37" Width="8" Height="8" Fill="#176BF1"/>
+                                <Border Canvas.Left="27.4" Canvas.Top="42" Width="3.2" Height="9" CornerRadius="1.5" Background="#176BF1"/>
+                            </Canvas>
+                        </Grid>
+                    </Border>
+                </Grid>
+
+                <!-- Input card -->
+                <Border Background="#FCFDFF" BorderBrush="#DDE8F6" BorderThickness="1" CornerRadius="22"
+                        Padding="24,21,24,23" Margin="0,23,0,0">
+                    <StackPanel>
+                        <DockPanel LastChildFill="False">
+                            <TextBlock Text="卡密" FontSize="15" FontWeight="SemiBold" Foreground="#1D2F4A"/>
+                            <TextBlock DockPanel.Dock="Right" Text="CSV 的 B 列  ·  card_code" FontSize="12"
+                                       Foreground="#697D98" VerticalAlignment="Center"/>
+                        </DockPanel>
+                        <TextBox x:Name="CardInput" Style="{StaticResource CardInput}" Margin="0,10,0,0"
+                                 MaxLength="160" AutomationProperties.AutomationId="CardInput"
+                                 AutomationProperties.Name="卡密"
+                                 TextChanged="CardInput_TextChanged"/>
+                        <TextBlock Text="请只粘贴一张完整卡密，不要粘贴 CSV 的其它列或整行。" FontSize="12"
+                                   Foreground="#697D98" Margin="2,9,0,0"/>
+
+                        <Border x:Name="ErrorPanel" Visibility="Collapsed" Background="#FFF0EE" CornerRadius="12"
+                                Padding="14,11" Margin="0,13,0,0">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Border Width="22" Height="22" CornerRadius="11" Background="#FDDFDA" VerticalAlignment="Top" Margin="0,1,10,0">
+                                    <TextBlock Text="!" Foreground="#C43225" FontWeight="Bold" FontSize="13"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <TextBlock x:Name="ErrorText" Grid.Column="1" Text="" Foreground="#A92A20" FontSize="13"
+                                           TextWrapping="Wrap" LineHeight="21" AutomationProperties.AutomationId="ErrorText"/>
+                            </Grid>
+                        </Border>
+
+                        <Button x:Name="ActivateButton" Style="{StaticResource PrimaryActionButton}" Height="58"
+                                Margin="0,19,0,0" IsEnabled="False" IsDefault="True"
+                                AutomationProperties.AutomationId="ActivateButton"
+                                AutomationProperties.Name="激活并进入工具箱" Click="ActivateButton_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock x:Name="ActivateButtonLabel" Text="激活并进入工具箱" FontSize="17" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="ActivateButtonArrow" Text="→" FontSize="21" Margin="13,0,0,0" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Border>
+
+                <!-- Trust strip -->
+                <Grid Margin="4,18,4,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Path Data="M 8,1 L 15,4 L 15,9 C 15,12 12,14.4 8,16 C 4,14.4 1,12 1,9 L 1,4 Z"
+                          Stroke="#5680B9" StrokeThickness="1.35" Fill="#EAF3FF" Width="16" Height="17" Stretch="Uniform" VerticalAlignment="Top" Margin="0,2,0,0"/>
+                    <TextBlock Grid.Column="1" Margin="9,0,0,0" Foreground="#627791" FontSize="12" TextWrapping="Wrap"
+                               Text="卡密仅用于本次在线激活，不会以明文保存在本机。&#x0a;许可证仍受设备绑定、解绑与撤销管理。"/>
+                </Grid>
+            </StackPanel>
+
+            <Grid Grid.Row="2" Margin="38,14,38,23">
+                <TextBlock Text="ZeroToolbox  ·  安全设备授权" FontSize="11.5" Foreground="#8192A9"/>
+                <TextBlock x:Name="VersionText" Text="v1.3.0" FontSize="11.5" Foreground="#8192A9" HorizontalAlignment="Right"/>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

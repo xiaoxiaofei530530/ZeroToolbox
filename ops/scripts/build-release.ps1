@@ -61,7 +61,7 @@ function Invoke-Dotnet {
 # MSBuild incremental publish can reuse Core.dll from an earlier build with
 # placeholder endpoint metadata when only Version or an assembly-metadata
 # property changes. Start release builds from clean generated intermediates.
-foreach ($project in @('ZeroToolbox.Core', 'ZeroToolbox.App', 'ZeroToolbox.Launcher')) {
+foreach ($project in @('ZeroToolbox.Core', 'ZeroToolbox.Toolbox', 'ZeroToolbox.Launcher')) {
     foreach ($artifact in @('bin', 'obj')) {
         $generated = Join-Path $root "client\$project\$artifact"
         if (Test-Path -LiteralPath $generated) { Remove-Item -LiteralPath $generated -Recurse -Force }
@@ -70,7 +70,7 @@ foreach ($project in @('ZeroToolbox.Core', 'ZeroToolbox.App', 'ZeroToolbox.Launc
 
 Write-Host "[1/4] Publishing ZeroToolbox $Version ..."
 Invoke-Dotnet -Arguments @(
-    'publish', (Join-Path $root 'client\ZeroToolbox.App\ZeroToolbox.App.csproj'),
+    'publish', (Join-Path $root 'client\ZeroToolbox.Toolbox\ZeroToolbox.Toolbox.csproj'),
     '-c', $Configuration, '-r', 'win-x64', '--self-contained', 'false',
     '-o', $appOut, "-p:Version=$Version", ("-p:DefaultApiBaseUrl=$api"), ("-p:ReleaseUrlPrefix=$prefix"),
     '-p:DebugType=None', '-p:DebugSymbols=false', '-v:minimal', '--nologo'
@@ -86,11 +86,28 @@ Invoke-Dotnet -Arguments @(
 
 Write-Host '[3/4] Running candidate self-test ...'
 $selfTestData = Join-Path $output 'selftest-data'
-$selfTestOutput = & (Join-Path $appOut 'ZeroToolbox.exe') --self-test --expected-version $Version --data-dir $selfTestData 2>&1
-$selfTestExit = $LASTEXITCODE
-if ($selfTestExit -ne 0 -or ($selfTestOutput -join "`n") -notmatch 'SELF_TEST_OK') {
-    throw "Candidate self-test failed (exit=$selfTestExit): $($selfTestOutput -join ' ')"
+$selfTestInfo = New-Object System.Diagnostics.ProcessStartInfo
+$selfTestInfo.FileName = Join-Path $appOut 'ZeroToolbox.exe'
+$selfTestInfo.Arguments = '--self-test --expected-version "' + $Version + '" --data-dir "' + $selfTestData + '"'
+$selfTestInfo.UseShellExecute = $false
+$selfTestInfo.CreateNoWindow = $true
+$selfTestInfo.RedirectStandardOutput = $true
+$selfTestInfo.RedirectStandardError = $true
+$selfTest = [System.Diagnostics.Process]::Start($selfTestInfo)
+$selfTestStdout = $selfTest.StandardOutput.ReadToEndAsync()
+$selfTestStderr = $selfTest.StandardError.ReadToEndAsync()
+if (-not $selfTest.WaitForExit(30000)) {
+    try { $selfTest.Kill() } catch { }
+    throw 'Candidate self-test timed out after 30 seconds.'
 }
+$selfTestExit = $selfTest.ExitCode
+# A WPF WinExe does not block Windows PowerShell when called with '&'. Read
+# redirected pipes from an explicitly awaited process so selftest is a real gate.
+$selfTestOutput = $selfTestStdout.GetAwaiter().GetResult() + "`n" + $selfTestStderr.GetAwaiter().GetResult()
+if ($selfTestExit -ne 0 -or $selfTestOutput -notmatch 'SELF_TEST_OK') {
+    throw "Candidate self-test failed (exit=$selfTestExit): $($selfTestOutput.Trim())"
+}
+$selfTest.Dispose()
 if (Test-Path -LiteralPath $selfTestData) { Remove-Item -LiteralPath $selfTestData -Recurse -Force }
 
 # The public ZIP is one first-run bundle: the launcher adopts the neighbouring
