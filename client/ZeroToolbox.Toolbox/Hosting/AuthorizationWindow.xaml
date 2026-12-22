@@ -8,12 +8,11 @@
         ShowInTaskbar="True" UseLayoutRounding="True" SnapsToDevicePixels="True"
         FontFamily="Microsoft YaHei UI" TextOptions.TextFormattingMode="Display">
     <Window.Resources>
-        <Style x:Key="CardInput" TargetType="{x:Type TextBox}">
+        <Style x:Key="CardInput" TargetType="{x:Type PasswordBox}">
             <Setter Property="Height" Value="58"/>
             <Setter Property="FontFamily" Value="Consolas, Microsoft YaHei UI"/>
             <Setter Property="FontSize" Value="17"/>
             <Setter Property="Foreground" Value="#13233F"/>
-            <Setter Property="CaretBrush" Value="#176BF1"/>
             <Setter Property="Background" Value="#F5F8FD"/>
             <Setter Property="BorderBrush" Value="#D6E2F2"/>
             <Setter Property="BorderThickness" Value="1.5"/>
@@ -22,7 +21,7 @@
             <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
             <Setter Property="Template">
                 <Setter.Value>
-                    <ControlTemplate TargetType="{x:Type TextBox}">
+                    <ControlTemplate TargetType="{x:Type PasswordBox}">
                         <Border x:Name="InputBorder" Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
                                 CornerRadius="14">
@@ -134,10 +133,15 @@
                             <TextBlock DockPanel.Dock="Right" Text="CSV 的 B 列  ·  card_code" FontSize="12"
                                        Foreground="#697D98" VerticalAlignment="Center"/>
                         </DockPanel>
-                        <TextBox x:Name="CardInput" Style="{StaticResource CardInput}" Margin="0,10,0,0"
-                                 MaxLength="160" AutomationProperties.AutomationId="CardInput"
-                                 AutomationProperties.Name="卡密"
-                                 TextChanged="CardInput_TextChanged"/>
+                        <Grid Margin="0,10,0,0">
+                            <PasswordBox x:Name="CardInput" Style="{StaticResource CardInput}" Margin="0"
+                                     MaxLength="160" PasswordChar="●" AutomationProperties.AutomationId="CardInput"
+                                     AutomationProperties.Name="卡密"
+                                     PasswordChanged="CardInput_PasswordChanged"/>
+                            <TextBlock x:Name="CardPlaceholder" Text="请粘贴一张卡密" IsHitTestVisible="False"
+                                       Foreground="#8292A8" FontSize="15" VerticalAlignment="Center"
+                                       Margin="18,0,0,0"/>
+                        </Grid>
                         <TextBlock Text="请只粘贴一张完整卡密，不要粘贴 CSV 的其它列或整行。" FontSize="12"
                                    Foreground="#697D98" Margin="2,9,0,0"/>
 
@@ -184,7 +188,7 @@
 
             <Grid Grid.Row="2" Margin="38,14,38,23">
                 <TextBlock Text="ZeroToolbox  ·  安全设备授权" FontSize="11.5" Foreground="#8192A9"/>
-                <TextBlock x:Name="VersionText" Text="v1.3.0" FontSize="11.5" Foreground="#8192A9" HorizontalAlignment="Right"/>
+                <TextBlock x:Name="VersionText" Text="v1.3.1" FontSize="11.5" Foreground="#8192A9" HorizontalAlignment="Right"/>
             </Grid>
         </Grid>
     </Border>

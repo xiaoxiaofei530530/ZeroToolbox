@@ -19,7 +19,9 @@ namespace AtasToolbox.Hosting
             Loaded += (_, _) => CardInput.Focus();
         }
 
-        public string CardText => CardInput.Text.Trim();
+        // PasswordBox keeps the visual presentation masked while the value is
+        // used only in memory for the current activation request.
+        public string CardText => CardInput.Password.Trim();
 
         public void ClearCard()
         {
@@ -52,8 +54,9 @@ namespace AtasToolbox.Hosting
             ErrorPanel.Visibility = Visibility.Collapsed;
         }
 
-        private void CardInput_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
+        private void CardInput_PasswordChanged(object sender, RoutedEventArgs e)
         {
+            CardPlaceholder.Visibility = CardInput.Password.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
             if (IsBusy) return;
             ActivateButton.IsEnabled = CardText.Length > 0;
             if (!string.IsNullOrEmpty(ErrorText.Text)) HideMessage();

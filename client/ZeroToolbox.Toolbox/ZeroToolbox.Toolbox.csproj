@@ -15,7 +15,7 @@
     <!-- The retained desktop UI uses the original DPI-aware manifest and one
          legacy nullable annotation while nullable analysis is disabled there. -->
     <NoWarn>$(NoWarn);CS8632;WFO0003</NoWarn>
-    <Version>1.3.0</Version>
+    <Version>1.3.1</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <Product>ATAS工具箱</Product>
     <AssemblyTitle>ATAS工具箱 · ZeroToolbox 授权整合版</AssemblyTitle>
