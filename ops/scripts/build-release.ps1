@@ -58,11 +58,21 @@ function Invoke-Dotnet {
     if ($LASTEXITCODE -ne 0) { throw "dotnet failed with exit code $LASTEXITCODE." }
 }
 
+# MSBuild incremental publish can reuse Core.dll from an earlier build with
+# placeholder endpoint metadata when only Version or an assembly-metadata
+# property changes. Start release builds from clean generated intermediates.
+foreach ($project in @('ZeroToolbox.Core', 'ZeroToolbox.App', 'ZeroToolbox.Launcher')) {
+    foreach ($artifact in @('bin', 'obj')) {
+        $generated = Join-Path $root "client\$project\$artifact"
+        if (Test-Path -LiteralPath $generated) { Remove-Item -LiteralPath $generated -Recurse -Force }
+    }
+}
+
 Write-Host "[1/4] Publishing ZeroToolbox $Version ..."
 Invoke-Dotnet -Arguments @(
     'publish', (Join-Path $root 'client\ZeroToolbox.App\ZeroToolbox.App.csproj'),
     '-c', $Configuration, '-r', 'win-x64', '--self-contained', 'false',
-    '-o', $appOut, "-p:Version=$Version", "-p:DefaultApiBaseUrl=$api", "-p:ReleaseUrlPrefix=$prefix",
+    '-o', $appOut, "-p:Version=$Version", ("-p:DefaultApiBaseUrl=$api"), ("-p:ReleaseUrlPrefix=$prefix"),
     '-p:DebugType=None', '-p:DebugSymbols=false', '-v:minimal', '--nologo'
 )
 
@@ -85,10 +95,22 @@ if (Test-Path -LiteralPath $selfTestData) { Remove-Item -LiteralPath $selfTestDa
 
 # The public ZIP is one first-run bundle: the launcher adopts the neighbouring
 # app into the managed version store, after which transactional updates apply.
-foreach ($dir in @($appOut, $launcherOut)) {
+# Merge launcher support files first and let the application publish win on
+# shared assemblies. In particular, ZeroToolbox.Core.dll contains the baked
+# API origin and download whitelist; the standalone launcher build uses the
+# contributor placeholders for those metadata values.
+foreach ($dir in @($launcherOut, $appOut)) {
     Get-ChildItem -LiteralPath $dir -File | ForEach-Object {
         Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $bundleOut $_.Name) -Force
     }
+}
+
+# Packaging regression guard: the distributed Core assembly must carry the
+# release origin and update-download whitelist, never contributor defaults.
+$bundleCore = Join-Path $bundleOut 'ZeroToolbox.Core.dll'
+$coreMetadata = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($bundleCore))
+if ($coreMetadata.Contains('REPLACE_ME') -or -not $coreMetadata.Contains($api) -or -not $coreMetadata.Contains($prefix)) {
+    throw 'Release bundle contains placeholder or mismatched API/download metadata.'
 }
 
 Add-Type -AssemblyName System.IO.Compression.FileSystem
