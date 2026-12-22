@@ -399,12 +399,22 @@ namespace AtasToolbox.Hosting
 
         private ProcessStartInfo BuildRestartStartInfo(string installedVersion)
         {
+#if SINGLE_FILE_DISTRIBUTION
+            // A single-file release may have been upgraded from a multi-file
+            // installation that still has a Launcher beside the managed store.
+            // It owns its restart and must always select the new versioned exe.
+            var executable = _layout.AppExe(installedVersion);
+            var workingDirectory = _layout.VersionDir(installedVersion);
+#else
             var launcher = Path.Combine(_layout.Root, "ZeroToolbox.Launcher.exe");
             var useLauncher = File.Exists(launcher);
+            var executable = useLauncher ? launcher : _layout.AppExe(installedVersion);
+            var workingDirectory = useLauncher ? _layout.Root : _layout.VersionDir(installedVersion);
+#endif
             var psi = new ProcessStartInfo
             {
-                FileName = useLauncher ? launcher : _layout.AppExe(installedVersion),
-                WorkingDirectory = useLauncher ? _layout.Root : _layout.VersionDir(installedVersion),
+                FileName = executable,
+                WorkingDirectory = workingDirectory,
                 UseShellExecute = false,
             };
             psi.ArgumentList.Add("--data-dir");

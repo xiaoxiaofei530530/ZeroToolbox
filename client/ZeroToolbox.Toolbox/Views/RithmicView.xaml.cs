@@ -109,7 +109,13 @@ namespace AtasToolbox.Views
             {
                 _initError = ex.Message;
                 CurrentStage = RithmicStage.Failed;
-                try { System.IO.File.AppendAllText(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(typeof(RithmicView).Assembly.Location), "rithmic-init-error.log"), DateTime.Now.ToString("o") + " " + ex + Environment.NewLine); } catch { }
+                try
+                {
+                    var hostDirectory = System.IO.Path.GetDirectoryName(Environment.ProcessPath);
+                    if (!string.IsNullOrWhiteSpace(hostDirectory))
+                        System.IO.File.AppendAllText(System.IO.Path.Combine(hostDirectory, "rithmic-init-error.log"), DateTime.Now.ToString("o") + " " + ex + Environment.NewLine);
+                }
+                catch { }
                 AppendLog("初始化失败: " + ex.Message);
             }
             finally

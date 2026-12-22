@@ -33,6 +33,7 @@ internal static partial class Program
             TestSemVer();
             TestSignatures();
             TestLocalStore();
+            TestSingleFileBootstrap();
             await TestLicenseServiceAsync();
             await TestDownloaderAsync();
             await TestInstallerAndRecoveryAsync();

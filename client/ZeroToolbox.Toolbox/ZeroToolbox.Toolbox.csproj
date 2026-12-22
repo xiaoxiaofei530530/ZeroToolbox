@@ -15,7 +15,7 @@
     <!-- The retained desktop UI uses the original DPI-aware manifest and one
          legacy nullable annotation while nullable analysis is disabled there. -->
     <NoWarn>$(NoWarn);CS8632;WFO0003</NoWarn>
-    <Version>1.3.1</Version>
+    <Version>1.4.0</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <Product>ATAS工具箱</Product>
     <AssemblyTitle>ATAS工具箱 · ZeroToolbox 授权整合版</AssemblyTitle>
@@ -26,6 +26,10 @@
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <SatelliteResourceLanguages>zh-Hans</SatelliteResourceLanguages>
     <InvariantGlobalization>false</InvariantGlobalization>
+    <!-- Set only by the single-file release pipeline. Normal builds keep the
+         framework-dependent, multi-file layout and never run self-adoption. -->
+    <SingleFileDistribution Condition="'$(SingleFileDistribution)' == ''">false</SingleFileDistribution>
+    <DefineConstants Condition="'$(SingleFileDistribution)' == 'true'">$(DefineConstants);SINGLE_FILE_DISTRIBUTION</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\ZeroToolbox.Core\ZeroToolbox.Core.csproj" />

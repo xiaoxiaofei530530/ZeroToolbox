@@ -53,6 +53,27 @@ namespace AtasToolbox.Hosting
                         throw new InvalidOperationException("embedded component unavailable: " + name);
                 }
 
+                // Exercise the extracted native OCR runtime, not just the embedded model bytes.
+                // This catches missing or mismatched onnxruntime.dll in a single-file release.
+                using (var ocr = RithmicAutoRegister.DdddOcr.Create())
+                {
+                    if (ocr is null || !ocr.IsReady)
+                        throw new InvalidOperationException("embedded OCR runtime unavailable");
+                }
+                // Probe the WebView2 managed wrapper and bundled native loader. A normal
+                // Windows installation provides the separate Evergreen browser runtime.
+                // Its absence is reported but does not block the Classic toolbox.
+                try
+                {
+                    var browserVersion = Microsoft.Web.WebView2.Core.CoreWebView2Environment.GetAvailableBrowserVersionString();
+                    if (string.IsNullOrWhiteSpace(browserVersion))
+                        throw new InvalidOperationException("WebView2 runtime version unavailable");
+                }
+                catch (Microsoft.Web.WebView2.Core.WebView2RuntimeNotFoundException)
+                {
+                    Console.Error.WriteLine("SELF_TEST_NOTE WebView2 Runtime not installed; Rithmic browser requires Microsoft Edge WebView2 Runtime");
+                }
+
                 var layout = new InstallLayout(options.DataRoot);
                 layout.EnsureDirectories();
                 var probe = Path.Combine(layout.UpdatesDir, ".selftest-" + Guid.NewGuid().ToString("N"));

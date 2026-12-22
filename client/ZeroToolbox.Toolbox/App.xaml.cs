@@ -1,4 +1,6 @@
 using System;
+using System.Diagnostics;
+using System.IO;
 using System.Text.Json;
 using System.Threading.Tasks;
 using System.Windows;
@@ -44,6 +46,42 @@ namespace AtasToolbox
                 Shutdown(await HeadlessCommands.RunCliAsync(options));
                 return;
             }
+
+#if SINGLE_FILE_DISTRIBUTION
+            // Headless self-tests (including signed-update candidates) and CLI
+            // diagnostics must never adopt themselves or alter install pointers.
+            try
+            {
+                var layout = new InstallLayout(options.DataRoot);
+                var running = Environment.ProcessPath;
+                var decision = SingleFileBootstrap.PrepareLaunch(layout, running, ToolboxOptions.CurrentVersion, DateTimeOffset.UtcNow);
+                InstallLog.Write(layout, "single_file_launch action=" + decision.Action
+                    + " version=" + decision.ActiveVersion + " adopted=" + (decision.InstalledCopyCreated ? "true" : "false")
+                    + " recovered=" + (decision.RecoveredPendingUpdate ? "true" : "false"));
+                if (decision.Action == SingleFileLaunchAction.Relaunch)
+                {
+                    var launch = new ProcessStartInfo
+                    {
+                        FileName = decision.ExecutablePath,
+                        WorkingDirectory = layout.VersionDir(decision.ActiveVersion),
+                        UseShellExecute = false,
+                    };
+                    foreach (var argument in e.Args) launch.ArgumentList.Add(argument);
+                    if (Process.Start(launch) is null) throw new IOException("The adopted process did not start.");
+                    Shutdown(0);
+                    return;
+                }
+            }
+            catch (Exception ex)
+            {
+                try { InstallLog.Write(new InstallLayout(options.DataRoot), "single_file_bootstrap_error type=" + ex.GetType().Name); } catch { }
+                var message = ex is SingleFileBootstrapException ? ex.Message
+                    : "无法准备 ZeroToolbox 的单文件运行环境。请检查应用数据目录的可用空间和写入权限后重试。";
+                MessageBox.Show(message, "ATAS工具箱", MessageBoxButton.OK, MessageBoxImage.Warning);
+                Shutdown(1);
+                return;
+            }
+#endif
 
             try
             {
