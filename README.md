@@ -2,7 +2,7 @@
 
 Windows 客户端授权与自更新底座：卡密激活、服务器到期校验、设备解绑/撤销、ECDSA P-256 签名更新、Windows 启动器事务回滚。服务端按 **Cloudflare Workers Free + D1 Free** 设计，升级包放 GitHub 公共仓库 Releases，不依赖自定义域名、VPS、R2 或付费套餐。
 
-> **当前发行状态（2026-12-22）**：授权 API 已部署在 Cloudflare Workers + D1，正式 Windows 1.1.0 安装包与自更新资产发布在本仓库的公开 Releases。客户端生产地址为 `https://zero-toolbox-auth.xiaoxiaofei530.workers.dev`，升级清单的签名信任根固定在正式客户端构建中。源码默认仍是占位配置；自己部署时请换成自己的 D1、密钥与仓库。
+> **当前发行状态（2026-12-22）**：授权 API 已部署在 Cloudflare Workers + D1，正式 Windows **1.1.1** 安装包与自更新资产发布在本仓库的公开 Releases。客户端生产地址为 `https://zero-toolbox-auth.xiaoxiaofei530.workers.dev`，升级清单的签名信任根固定在正式客户端构建中。源码默认仍是占位配置；自己部署时请换成自己的 D1、密钥与仓库。
 
 ## 1. 组成与边界
 
@@ -81,7 +81,7 @@ dotnet run --project ops\ZeroToolbox.Ops\ZeroToolbox.Ops.csproj -- list-licenses
 本地联调包运行示例（用 `build-release.ps1 -AllowLoopbackDevelopment` 构建，固定连接 `http://127.0.0.1:8787`，不能作为公网发行物；正式包默认连接生产 API）：
 
 ```powershell
-Expand-Archive dist\releases\1.1.0\ZeroToolbox-1.1.0-win-x64.zip -DestinationPath C:\Temp\ZeroToolbox-demo
+Expand-Archive dist\releases\1.1.1\ZeroToolbox-1.1.1-win-x64.zip -DestinationPath C:\Temp\ZeroToolbox-demo
 C:\Temp\ZeroToolbox-demo\ZeroToolbox.exe --cli activate --api http://127.0.0.1:8787 --data-dir C:\Temp\ZeroToolbox-data
 ```
 
@@ -91,9 +91,15 @@ C:\Temp\ZeroToolbox-demo\ZeroToolbox.exe --cli activate --api http://127.0.0.1:8
 
 公网 ZIP 是一个合并包：`ZeroToolbox.Launcher.exe` 与 `ZeroToolbox.exe` 及依赖位于同一层。第一次运行启动器时没有 `current.json`，启动器读取自身版本，把同目录的已发布文件复制到 `channels\win-x64\versions\<版本>`，再写 `current.json` 与健康标记并启动。之后更新只走事务目录，不在原解压目录原地覆盖。直接双击 app 也能运行，但只有经启动器自举或安装到受管目录后才能使用 `--cli update-apply`。
 
-本地已实际验证：最终 ZIP 解到新目录，首次启动输出 `bootstrapped:true`，受管版本自检 `SELF_TEST_OK 1.1.0`；第二次启动 `bootstrapped:false`。旧版 1.0.0 客户端向本地 Worker 查询得到已验签的 1.1.0 更新，而已为 1.1.0 的客户端得到 `update_available:false`。
+本地隔离联调已实际验证：ZIP 解到新目录首次启动输出 `bootstrapped:true`，受管版本通过自检；再次启动 `bootstrapped:false`。旧版本经本地 Worker 得到已验签的候选更新，已完成更新后再次查询得到 `update_available:false`。
 
-正式 1.1.0 包对公网 Worker 的激活、重复绑定拒绝、设备校验、到期拒绝、撤销、解绑换机不延长到期均已验证。公网自更新的签名、公开下载摘要和事务切换在 Releases 发布后继续验证。
+### 公网发行实测（2026-12-22，正式 1.1.1）
+
+- 公网 Worker + D1 已实测：卡密激活、重复绑定拒绝、设备令牌校验、到期拒绝、管理员撤销、解绑换机不重置到期、同卡解绑后换机继续使用原到期时间。
+- 使用已嵌入正式 API 与下载白名单的 1.0.0 基线包（内部升级测试构建，不在 Releases 分发）做真实旧客户端。启动器自举后向公网激活，再查询更新得到 `update_available:true`、`verified:true`、`version:1.1.1`。
+- `--cli update-apply` 从 GitHub Releases 公开附件下载 217021 字节的主包，实算 SHA-256 为 `8f76947bf2657ae975e80bee4c6df1a5d6082b364a7ad801e6821826d241db50`，与签名清单一致；候选自检通过，受管指针提交到 1.1.1，旧的 1.0.0 目录保留。升级后的正式包自检 `SELF_TEST_OK 1.1.1`，许可证在线校验为 `active`，再次检查更新为 `update_available:false`。
+- 启动恢复实测：在隔离的受管目录模拟“指针已切到 1.1.1、事务尚未提交”的中断，运行启动器输出 `rolled_back:true`，指针与健康标记都恢复到 1.0.0，待处理标记被删除且写入回滚日志。回滚后的 1.0.0 自检通过、仍能查到 1.1.1；再次执行更新成功，最终恢复到 1.1.1。
+- 发布脚本会从干净中间产物构建，并在归档前检查合并包中的 `ZeroToolbox.Core.dll` 确实嵌入本次 API 地址与下载白名单，不含 `REPLACE_ME`；避免启动器版本的同名 Core 覆盖主程序元数据。
 
 ## 4. 云端部署（只使用免费资源）
 
@@ -115,14 +121,14 @@ C:\Temp\ZeroToolbox-demo\ZeroToolbox.exe --cli activate --api http://127.0.0.1:8
 
 ```powershell
 gh auth status
-powershell -File ops\scripts\build-release.ps1 -Version 1.1.0 -ApiBaseUrl https://zero-toolbox-auth.<你的子域>.workers.dev -ReleaseRepo OWNER/REPO
-powershell -File ops\scripts\publish-release.ps1 -Version 1.1.0 -ApiBaseUrl https://zero-toolbox-auth.<你的子域>.workers.dev -ReleaseRepo OWNER/REPO -PrivateKeyFile ..\.secrets\keys\release-signing-private.pem -AdminTokenFile ..\.secrets\admin-token.txt -TargetCommit <已推送提交SHA> -MinVersion 1.0.0
+powershell -File ops\scripts\build-release.ps1 -Version 1.1.1 -ApiBaseUrl https://zero-toolbox-auth.<你的子域>.workers.dev -ReleaseRepo OWNER/REPO
+powershell -File ops\scripts\publish-release.ps1 -Version 1.1.1 -ApiBaseUrl https://zero-toolbox-auth.<你的子域>.workers.dev -ReleaseRepo OWNER/REPO -PrivateKeyFile ..\.secrets\keys\release-signing-private.pem -AdminTokenFile ..\.secrets\admin-token.txt -TargetCommit <已推送提交SHA> -MinVersion 1.0.0
 ```
 
 `publish-release.ps1` 会：构建并自检候选 → 创建 GitHub draft release 并上传两个 ZIP → 发布 → 下载公开附件验证实际大小与 SHA-256 → 调用 `sign-manifest` 和 `register-release.ps1` 将签名清单登记到 Worker。它拒绝覆盖已有 tag。若 GitHub 下载 CDN 尚在传播，脚本会重试；附件已发布但登记失败时，只重跑 `register-release.ps1`，不要重复上传。
 
 - 正式发行主附件是 `ZeroToolbox-<版本>-win-x64.zip`，合并 app 与 launcher；本次构建也会生成单独 launcher ZIP 供诊断，但发行应让客户下载主附件。
-- `build-release.ps1 -AllowLoopbackDevelopment` 仅供本地联调，允许 `http://127.0.0.1:8787`；不要用该开关构建公网发行物。当前 `dist\releases\1.1.0` 是连接生产 API 的正式构建，本地联调包只用于第 3 节的自测流程。
+- `build-release.ps1 -AllowLoopbackDevelopment` 仅供本地联调，允许 `http://127.0.0.1:8787`；不要用该开关构建公网发行物。当前 `dist\releases\1.1.1` 是连接生产 API 的正式构建，本地联调包只用于第 3 节的自测流程。
 - `sign-manifest`、`verify-envelope`、`hash` 都是独立 Ops 命令。私钥丢失将无法再发布可信升级；请做离线备份。私钥泄漏应立即换钥并发布绑定新公钥的新主版本，旧客户端不能靠服务器临时换钥救回。
 - 新版本必须使用更大的语义化版本号。发布前保持 `min_version` 不高于当前旧客户；`-Mandatory` 或提高最低版本会强制升级。撤回版本：Ops `withdraw --version <v> --platform win-x64 --api ... --admin-token-file ...`，已装该版本不会被远程卸载，只是不再被推荐。
 - 当前 ZIP 为框架依赖发布，客户需要安装 .NET 10 Desktop Runtime；未购买 Authenticode 代码签名证书，因此首次下载可能出现 SmartScreen 提示。正式销售建议在可信构建机上加代码签名。
