@@ -2,7 +2,7 @@
 
 Windows 客户端授权与自更新底座：卡密激活、服务器到期校验、设备解绑/撤销、ECDSA P-256 签名更新、Windows 启动器事务回滚。服务端按 **Cloudflare Workers Free + D1 Free** 设计，升级包放 GitHub 公共仓库 Releases，不依赖自定义域名、VPS、R2 或付费套餐。
 
-> **当前发行状态（2026-12-22）**：授权 API 已部署在 Cloudflare Workers + D1，并已升级为支持**有限期与永久许可**的版本（Worker `0dc31f5d-e24e-4c13-bca9-07e57610e10d`）。独立自包含发卡面板 **1.1.0** 与内置它的生产配置客户端 **1.2.0** 已在本地打包并完成公网实测。**GitHub 公开 Releases 和线上更新清单目前仍是 1.1.1；1.2.0 尚待提交源码并正式发布，不能把本地验证包当作已公开下载的发行版。** 在公开发布 1.2.0 前，不要向使用旧 1.1.1 客户端的客户发放永久卡密；有限期客户不受影响。客户端生产地址为 `https://zero-toolbox-auth.xiaoxiaofei530.workers.dev`，升级清单的签名信任根固定在正式客户端构建中。源码默认仍是占位配置；自己部署时请换成自己的 D1、密钥与仓库。
+> **当前发行状态（2026-12-22）**：授权 API 已部署在 Cloudflare Workers + D1，支持**有限期与永久许可**（Worker `0dc31f5d-e24e-4c13-bca9-07e57610e10d`）。正式客户端 **1.2.0** 已从提交 [`adaf8ef`](https://github.com/xiaoxiaofei530530/ZeroToolbox/commit/adaf8efa6256252dbc73377d761ed03223f9117e) 构建，公开于 [GitHub Releases v1.2.0](https://github.com/xiaoxiaofei530530/ZeroToolbox/releases/tag/v1.2.0)，签名清单已登记为线上活跃版本。使用正式公开的 1.1.1 客户端完成了从公网更新到 1.2.0 的下载、验签、安装、启动器切换及许可证保留实测；使用正式公开的 1.2.0 主包完成了永久许可的激活、重绑、解绑与撤销实测。独立自包含发卡面板 **1.1.0** 继续单独分发，不随客户端自动更新。旧 1.1.1 客户端可接收本次可选升级，但**永久卡密必须由 1.2.0 或更新版本的客户端激活**；不要把永久卡密发给仍在旧版的客户。客户端生产地址为 `https://zero-toolbox-auth.xiaoxiaofei530.workers.dev`，升级清单的签名信任根固定在正式客户端构建中。源码默认仍是占位配置；自己部署时请换成自己的 D1、密钥与仓库。
 
 完整的公开、设备端和管理端接口、字段限制、错误语义、签名规范及发布命令见 [API 参考](docs/API.md)。
 
@@ -87,7 +87,7 @@ dotnet run --project ops\ZeroToolbox.Ops\ZeroToolbox.Ops.csproj -- list-licenses
 本地联调包运行示例（用 `build-release.ps1 -AllowLoopbackDevelopment` 构建，固定连接 `http://127.0.0.1:8787`，不能作为公网发行物；正式包默认连接生产 API）：
 
 ```powershell
-Expand-Archive dist\releases\1.1.1\ZeroToolbox-1.1.1-win-x64.zip -DestinationPath C:\Temp\ZeroToolbox-demo
+Expand-Archive dist\releases\1.2.0\ZeroToolbox-1.2.0-win-x64.zip -DestinationPath C:\Temp\ZeroToolbox-demo
 C:\Temp\ZeroToolbox-demo\ZeroToolbox.exe --cli activate --api http://127.0.0.1:8787 --data-dir C:\Temp\ZeroToolbox-data
 ```
 
@@ -127,14 +127,14 @@ C:\Temp\ZeroToolbox-demo\ZeroToolbox.exe --cli activate --api http://127.0.0.1:8
 
 ```powershell
 gh auth status
-powershell -File ops\scripts\build-release.ps1 -Version 1.1.1 -ApiBaseUrl https://zero-toolbox-auth.<你的子域>.workers.dev -ReleaseRepo OWNER/REPO
-powershell -File ops\scripts\publish-release.ps1 -Version 1.1.1 -ApiBaseUrl https://zero-toolbox-auth.<你的子域>.workers.dev -ReleaseRepo OWNER/REPO -PrivateKeyFile ..\.secrets\keys\release-signing-private.pem -AdminTokenFile ..\.secrets\admin-token.txt -TargetCommit <已推送提交SHA> -MinVersion 1.0.0
+powershell -File ops\scripts\build-release.ps1 -Version 1.2.0 -ApiBaseUrl https://zero-toolbox-auth.<你的子域>.workers.dev -ReleaseRepo OWNER/REPO
+powershell -File ops\scripts\publish-release.ps1 -Version 1.2.0 -ApiBaseUrl https://zero-toolbox-auth.<你的子域>.workers.dev -ReleaseRepo OWNER/REPO -PrivateKeyFile ..\.secrets\keys\release-signing-private.pem -AdminTokenFile ..\.secrets\admin-token.txt -TargetCommit <已推送提交SHA> -MinVersion 1.0.0
 ```
 
 `publish-release.ps1` 会：构建并自检候选 → 创建 GitHub draft release 并上传两个 ZIP → 发布 → 下载公开附件验证实际大小与 SHA-256 → 调用 `sign-manifest` 和 `register-release.ps1` 将签名清单登记到 Worker。它拒绝覆盖已有 tag。若 GitHub 下载 CDN 尚在传播，脚本会重试；附件已发布但登记失败时，只重跑 `register-release.ps1`，不要重复上传。
 
 - 正式发行主附件是 `ZeroToolbox-<版本>-win-x64.zip`，合并 app 与 launcher；本次构建也会生成单独 launcher ZIP 供诊断，但发行应让客户下载主附件。
-- `build-release.ps1 -AllowLoopbackDevelopment` 仅供本地联调，允许 `http://127.0.0.1:8787`；不要用该开关构建公网发行物。当前 `dist\releases\1.1.1` 是连接生产 API 的正式构建，本地联调包只用于第 3 节的自测流程。
+- `build-release.ps1 -AllowLoopbackDevelopment` 仅供本地联调，允许 `http://127.0.0.1:8787`；不要用该开关构建公网发行物。当前 `dist\releases\1.2.0` 是连接生产 API 的正式公开构建，`dist\releases\1.1.1` 是仍留在 GitHub Releases 的历史版本；本地联调包只用于第 3 节的自测流程。
 - `sign-manifest`、`verify-envelope`、`hash` 都是独立 Ops 命令。私钥丢失将无法再发布可信升级；请做离线备份。私钥泄漏应立即换钥并发布绑定新公钥的新主版本，旧客户端不能靠服务器临时换钥救回。
 - 新版本必须使用更大的语义化版本号。发布前保持 `min_version` 不高于当前旧客户；`-Mandatory` 或提高最低版本会强制升级。撤回版本：Ops `withdraw --version <v> --platform win-x64 --api ... --admin-token-file ...`，已装该版本不会被远程卸载，只是不再被推荐。
 - 当前 ZIP 为框架依赖发布，客户需要安装 .NET 10 Desktop Runtime；未购买 Authenticode 代码签名证书，因此首次下载可能出现 SmartScreen 提示。正式销售建议在可信构建机上加代码签名。
@@ -203,7 +203,16 @@ pwsh -File ops\scripts\build-issuer-panel.ps1
 
 - 生产 D1 在导出备份后应用了 `0002_perpetual_licenses.sql`，Worker 新版本部署成功。没有修改已有域名、DNS、Zone 或付费配置。卡密摘要、设备令牌摘要、签名私钥、管理员令牌均未随源码或发卡面板交付。
 - 最终自包含面板（包内 SHA-256 `445f3d7fd93a5103f07aa450a8fa510739ed7faa8fdad15240dba93f43af3a7d`）通过真实界面选择“永久”，一次生成 1 张永久卡密，交付 CSV 的 `duration_seconds` 为 `永久`，未产生天数后缀或任何明文预览。界面实测截图见 `dist\deliverables\IssuerPanel-1.1.0-permanent.png` 和 `IssuerPanel-1.1.0-production-success.png`。
-- 仅本机使用的官方 1.2.0 构建（ZIP 217567 字节，SHA-256 `c9ca0cf5991ba4dc4ec55618d49ff2200b8cf932abd1a922ac35708089bff2eb`）嵌入正式 API 与更新公钥。无需覆盖 API 地址即可激活上述卡密：返回 `license.permanent:true`、`expires_at:null`；新进程重启校验仍为 `active`。同一卡密在第二设备激活被拒绝（`already_bound`），未写出设备令牌。
+- 正式公开发布前使用的 1.2.0 验证构建（ZIP 217567 字节，SHA-256 `c9ca0cf5991ba4dc4ec55618d49ff2200b8cf932abd1a922ac35708089bff2eb`，已被随后正式公开构建取代）嵌入正式 API 与更新公钥。无需覆盖 API 地址即可激活上述卡密：返回 `license.permanent:true`、`expires_at:null`；新进程重启校验仍为 `active`。同一卡密在第二设备激活被拒绝（`already_bound`），未写出设备令牌。
 - 通过最终发布包内的自包含 Ops 解绑后，旧设备下一次校验立即返回 `invalid_token` 并清掉本地 DPAPI 令牌。原卡密重新绑定到新设备后，许可证 ID 与首次 `activated_at` 保持不变，`expires_at` 仍为 `null`、`permanent:true`，新进程校验通过。随后管理员撤销，已绑定设备校验立即返回 `license_revoked`、退出码非 0 并清理本地令牌。
 - 兼容回归：升级后的 Worker 向公开的旧版正式 1.1.1 客户端发放一张 1 天有限期测试卡，旧客户端激活与新进程校验均成功，仍按固定 UTC 到期；管理员撤销后旧客户端正确拒绝。上述生产永久卡与有限期测试卡均已撤销，测试明文 CSV、DPAPI 状态与临时目录已清理。
-- **公开发行尚差一步**：`dist\releases\1.2.0` 的两个 ZIP 是本地验证构建。源码改动尚未提交/推送，GitHub 上没有 `v1.2.0` Release，也尚未调用 `register-release.ps1`，所以线上 `/api/update` 仍推荐 1.1.1。正式公开时需提交并推送源码，再以该提交为 `-TargetCommit` 运行 `publish-release.ps1 -Version 1.2.0 ... -MinVersion 1.0.0`；发布前不要交付仅适用于永久客户的发卡面板作为“开箱即用”的公开整套方案。
+- 以上是正式公开发布前的隔离验收记录；该轮使用的生产测试卡密均已撤销，验证构建不是交付物。正式公开包、运行实测及最终下载哈希见下节。
+
+### 正式公开发行 1.2.0（2026-12-22）
+
+- 源码提交 `adaf8efa6256252dbc73377d761ed03223f9117e` 已推送至 `xiaoxiaofei530530/ZeroToolbox` 的 `main`，公开标签与 Release `v1.2.0` 指向该提交。`publish-release.ps1` 从干净中间产物构建并自检，上传、发布、下载 GitHub 公开附件校验后签名登记；登记回执为 `status:active`、`key_id:1bf4db9489efe840`、`min_version:1.0.0`、`mandatory:false`。发布后的 GitHub Release 为 `draft:false`、`prerelease:false`。Worker 和 D1 配置未再次改动。
+- 正式主附件 `ZeroToolbox-1.2.0-win-x64.zip` 为 **217562 字节**，SHA-256 `c360fbd6528a2ca7e38ed249293559ad8d48b8308cc336cd11863ee7c4e58908`；独立启动器诊断附件 `ZeroToolbox-Launcher-1.2.0-win-x64.zip` 为 **130180 字节**，SHA-256 `4529f661fdb34d555e265e99c249c56a20106181d9c98ce903b8ba722795514c`。GitHub 资产摘录、本地构建产物与签名清单三者一致。它们是 Windows x64 的 framework-dependent 单文件程序，需要 .NET 10 Desktop Runtime；未做 Authenticode 签名，升级清单另有离线 ECDSA P-256 签名。
+- 兼容与升级：从 GitHub 公开下载旧正式 1.1.1 主包（217021 字节，实算 SHA-256 `8f76947bf2657ae975e80bee4c6df1a5d6082b364a7ad801e6821826d241db50`），由启动器自举到受管版本 1.1.1，用新的 1 天有限期测试卡在线激活，到期时间为 `2026-12-23T13:44:12.025Z`。该真实旧客户端执行 `update-check` 返回 `update_available:true`、`verified:true`、`version:1.2.0`；执行 `update-apply` 退出码 0，从公网下载的升级包实算 217562 字节及上述正式 SHA-256，与签名清单一致。受管 `current.json` 与 `healthy.json` 均指向 1.2.0、`previous` 为 1.1.1，两个版本目录保留，`pending.json` 已提交移除。经旧启动器再次选择版本后报告 `version:1.2.0`、`rolled_back:false`；新版的许可证校验仍为 `active`，许可证 ID、`activated_at` 与 `expires_at` 均未变化；再次检查更新得到 `update_available:false`。这验证了旧版到公开新版的签名、下载、安装、切换与许可保留；新增的 Windows 启动恢复单测覆盖异常退出回滚。
+- 正式公开的 1.2.0 主包从 GitHub 附件重新下载并先核对 217562 字节和上述 SHA-256，再用独立隔离的数据目录直接激活新永久测试卡（不发 `--api` 覆盖，使用内嵌正式地址）：返回 `license.permanent:true`、`expires_at:null`、`status:active`，首次 `activated_at` 为 `2026-12-22T13:43:39.672Z`。新进程再次 `check` 退出码 0，许可 ID 与激活时间保持，`permanent:true` 且 `expires_at:null`；本地存在 DPAPI 设备令牌，不含明文卡密。同一卡在第二设备激活退出码 1（`already_bound`），未写出设备令牌。
+- 正式公开的 1.2.0 还完成了永久许可生命周期实测：通过交付面板内的自包含 Ops 解绑，回执 `changed:true`、`expiry_preserved:true`；原设备 `check` 退出码 1（`invalid_token`）且本地 DPAPI 令牌被清除。同一张卡在全新设备重新激活成功，许可证 ID 和原首次 `activated_at` 不变，仍为 `permanent:true`、`expires_at:null`，新进程校验成功。随后撤销此永久测试许可及升级测试用有限许可，回执均为 `status:revoked`、`changed:true`；正式永久设备与升级后的正式有限设备重新校验均退出码 1（`license_revoked`）并清除本地令牌。
+- 发布后的生产管理列表共 9 条许可记录（含本轮新的 1 张永久、1 张 1 天有限期测试卡，以及部署以来所有隔离验收记录），状态**全部为 `revoked`**，未留下可用的生产测试卡；验收明文 CSV、DPAPI 状态和临时解包目录已清理，不随源码、安装包或源码快照交付。最终回归：客户端 **79/79**、发卡面板 **22/22** 通过，Worker `tsc --noEmit` 通过。管理员仍应只为已安装 1.2.0 或更新正式客户端的客户发放永久卡密。
