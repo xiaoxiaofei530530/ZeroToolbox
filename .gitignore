@@ -1,0 +1,29 @@
+# Local build and run output
+**/bin/
+**/obj/
+dist/
+test-output/
+ops-local/
+*.user
+
+# Dependencies
+server/worker/node_modules/
+server/worker/.wrangler/
+server/worker/.dev.vars
+
+# Never commit credentials, exports, or signing material
+.secrets/
+*.dpapi
+*.pem
+*.pfx
+*.pfx
+*.key
+cards-*.csv
+secrets*.json
+admin-token*.txt
+
+# Editor / OS noise
+.vs/
+.idea/
+.DS_Store
+Thumbs.db

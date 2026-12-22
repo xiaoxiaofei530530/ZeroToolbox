@@ -1,0 +1,7 @@
+# For `wrangler dev --local` only. Never commit the populated .dev.vars.
+ADMIN_TOKEN=replace-with-a-long-random-administrator-token
+CARD_HASH_PEPPER=replace-with-an-independent-random-pepper
+TOKEN_HASH_PEPPER=replace-with-another-independent-random-pepper
+RELEASE_PUBLIC_KEY_SPKI_B64=replace-with-the-offline-release-public-key
+RELEASE_URL_PREFIX=https://github.com/REPLACE_ME/ZeroToolbox/releases/download/
+RELEASE_PLATFORM=win-x64

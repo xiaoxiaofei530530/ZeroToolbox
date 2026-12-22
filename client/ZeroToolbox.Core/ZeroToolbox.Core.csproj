@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>ZeroToolbox.Core</AssemblyName>
+    <Version>1.0.0</Version>
+    <!-- Release packaging overrides these three values through MSBuild properties.
+         Defaults let contributors build and run the local client without a server. -->
+    <DefaultApiBaseUrl Condition="'$(DefaultApiBaseUrl)'==''">https://REPLACE_ME.workers.dev</DefaultApiBaseUrl>
+    <ReleaseUrlPrefix Condition="'$(ReleaseUrlPrefix)'==''">https://github.com/REPLACE_ME/ZeroToolbox/releases/download/</ReleaseUrlPrefix>
+    <PinnedUpdatePublicKeySpkiBase64 Condition="'$(PinnedUpdatePublicKeySpkiBase64)'==''">MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEjvV+z9o+jYqj5FPM2XJHsxpOaGvEK2RFLL0GSm9/Gs72whVMF9y8y6tmfai/zZSofkBkN/VXNaq+KOx+DFrfXQ==</PinnedUpdatePublicKeySpkiBase64>
+  </PropertyGroup>
+  <ItemGroup>
+    <AssemblyMetadata Include="DefaultApiBaseUrl" Value="$(DefaultApiBaseUrl)" />
+    <AssemblyMetadata Include="ReleaseUrlPrefix" Value="$(ReleaseUrlPrefix)" />
+    <AssemblyMetadata Include="PinnedUpdatePublicKeySpkiBase64" Value="$(PinnedUpdatePublicKeySpkiBase64)" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.0" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,127 @@
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory)]
+    [ValidatePattern('^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$')]
+    [string]$Version,
+
+    [Parameter(Mandatory)]
+    [string]$ApiBaseUrl,
+
+    [Parameter(Mandatory)]
+    [ValidatePattern('^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$')]
+    [string]$ReleaseRepo,
+
+    [ValidateSet('Release', 'Debug')]
+    [string]$Configuration = 'Release',
+
+    # Only for integration testing against a local Wrangler instance. Never
+    # use this switch for an artifact you intend to distribute.
+    [switch]$AllowLoopbackDevelopment
+)
+
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+$root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+$api = $ApiBaseUrl.TrimEnd('/')
+$apiUri = $null
+if (-not [Uri]::TryCreate($api, [UriKind]::Absolute, [ref]$apiUri)) {
+    throw 'ApiBaseUrl must be an absolute origin.'
+}
+$loopbackDevelopment = $AllowLoopbackDevelopment.IsPresent -and
+    $apiUri.Scheme -eq 'http' -and $apiUri.IsLoopback
+if (($apiUri.Scheme -ne 'https' -and -not $loopbackDevelopment) -or [string]::IsNullOrEmpty($apiUri.Host) -or
+    -not [string]::IsNullOrEmpty($apiUri.UserInfo) -or -not [string]::IsNullOrEmpty($apiUri.Query) -or
+    $api -match 'REPLACE_ME') {
+    throw 'ApiBaseUrl must be a real HTTPS origin, e.g. https://zero-toolbox-auth.<subdomain>.workers.dev (HTTP loopback is allowed only with -AllowLoopbackDevelopment).'
+}
+if ($ReleaseRepo -match 'REPLACE_ME') { throw 'ReleaseRepo must be a real GitHub owner/repository.' }
+
+$dotnet = Join-Path (Split-Path $root -Parent) '.toolchains\dotnet10\dotnet.exe'
+if (-not (Test-Path -LiteralPath $dotnet -PathType Leaf)) {
+    $dotnetCommand = Get-Command dotnet -ErrorAction Stop
+    $dotnet = $dotnetCommand.Source
+}
+$env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
+$prefix = "https://github.com/$ReleaseRepo/releases/download/"
+$output = Join-Path $root "dist\releases\$Version"
+$appOut = Join-Path $output 'app'
+$launcherOut = Join-Path $output 'launcher'
+$bundleOut = Join-Path $output 'bundle'
+$appZip = Join-Path $output "ZeroToolbox-$Version-win-x64.zip"
+$launcherZip = Join-Path $output "ZeroToolbox-Launcher-$Version-win-x64.zip"
+if (Test-Path -LiteralPath $output) { Remove-Item -LiteralPath $output -Recurse -Force }
+New-Item -ItemType Directory -Path $appOut, $launcherOut, $bundleOut -Force | Out-Null
+
+function Invoke-Dotnet {
+    param([Parameter(Mandatory)][string[]]$Arguments)
+    & $dotnet @Arguments
+    if ($LASTEXITCODE -ne 0) { throw "dotnet failed with exit code $LASTEXITCODE." }
+}
+
+Write-Host "[1/4] Publishing ZeroToolbox $Version ..."
+Invoke-Dotnet -Arguments @(
+    'publish', (Join-Path $root 'client\ZeroToolbox.App\ZeroToolbox.App.csproj'),
+    '-c', $Configuration, '-r', 'win-x64', '--self-contained', 'false',
+    '-o', $appOut, "-p:Version=$Version", "-p:DefaultApiBaseUrl=$api", "-p:ReleaseUrlPrefix=$prefix",
+    '-p:DebugType=None', '-p:DebugSymbols=false', '-v:minimal', '--nologo'
+)
+
+Write-Host '[2/4] Publishing launcher ...'
+Invoke-Dotnet -Arguments @(
+    'publish', (Join-Path $root 'client\ZeroToolbox.Launcher\ZeroToolbox.Launcher.csproj'),
+    '-c', $Configuration, '-r', 'win-x64', '--self-contained', 'false',
+    '-o', $launcherOut, "-p:Version=$Version", '-p:DebugType=None', '-p:DebugSymbols=false',
+    '-v:minimal', '--nologo'
+)
+
+Write-Host '[3/4] Running candidate self-test ...'
+$selfTestData = Join-Path $output 'selftest-data'
+$selfTestOutput = & (Join-Path $appOut 'ZeroToolbox.exe') --self-test --expected-version $Version --data-dir $selfTestData 2>&1
+$selfTestExit = $LASTEXITCODE
+if ($selfTestExit -ne 0 -or ($selfTestOutput -join "`n") -notmatch 'SELF_TEST_OK') {
+    throw "Candidate self-test failed (exit=$selfTestExit): $($selfTestOutput -join ' ')"
+}
+if (Test-Path -LiteralPath $selfTestData) { Remove-Item -LiteralPath $selfTestData -Recurse -Force }
+
+# The public ZIP is one first-run bundle: the launcher adopts the neighbouring
+# app into the managed version store, after which transactional updates apply.
+foreach ($dir in @($appOut, $launcherOut)) {
+    Get-ChildItem -LiteralPath $dir -File | ForEach-Object {
+        Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $bundleOut $_.Name) -Force
+    }
+}
+
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+[IO.Compression.ZipFile]::CreateFromDirectory($bundleOut, $appZip, [IO.Compression.CompressionLevel]::Optimal, $false)
+[IO.Compression.ZipFile]::CreateFromDirectory($launcherOut, $launcherZip, [IO.Compression.CompressionLevel]::Optimal, $false)
+
+Write-Host '[4/4] Writing checksums and unsigned manifest metadata ...'
+$published = [DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ss.fffZ', [Globalization.CultureInfo]::InvariantCulture)
+$url = "${prefix}v$Version/ZeroToolbox-$Version-win-x64.zip"
+$appInfo = Get-Item -LiteralPath $appZip
+$appHash = (Get-FileHash -LiteralPath $appZip -Algorithm SHA256).Hash.ToLowerInvariant()
+$launcherInfo = Get-Item -LiteralPath $launcherZip
+$launcherHash = (Get-FileHash -LiteralPath $launcherZip -Algorithm SHA256).Hash.ToLowerInvariant()
+
+$metadata = [ordered]@{
+    version         = $Version
+    platform        = 'win-x64'
+    url             = $url
+    size            = $appInfo.Length
+    sha256          = $appHash
+    published_at    = $published
+    api_base_url    = $api
+    app_zip         = $appZip
+    launcher_zip    = $launcherZip
+    launcher_size   = $launcherInfo.Length
+    launcher_sha256 = $launcherHash
+}
+$metadata | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $output 'release-metadata.json') -Encoding utf8
+@(
+    "$appHash  $(Split-Path $appZip -Leaf)"
+    "$launcherHash  $(Split-Path $launcherZip -Leaf)"
+) | Set-Content -LiteralPath (Join-Path $output 'SHA256SUMS.txt') -Encoding ascii
+
+Write-Host "Built: $appZip ($($appInfo.Length) bytes, SHA-256 $appHash)"
+Write-Host "Launcher: $launcherZip ($($launcherInfo.Length) bytes, SHA-256 $launcherHash)"
+Write-Host "Manifest metadata: version=$Version published_at=$published; min_version is chosen at signing time."

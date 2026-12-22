@@ -1,0 +1,21 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "zero-toolbox-auth",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-18",
+  "observability": { "enabled": true },
+  "workers_dev": true,
+  "preview_urls": false,
+  "vars": {
+    "RELEASE_PLATFORM": "win-x64",
+    "RELEASE_URL_PREFIX": "https://github.com/xiaoxiaofei530530/ZeroToolbox/releases/download/"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "zero-toolbox-db",
+      "database_id": "c5335099-6a49-4999-b8d2-bde90013065a",
+      "migrations_dir": "migrations"
+    }
+  ]
+}
