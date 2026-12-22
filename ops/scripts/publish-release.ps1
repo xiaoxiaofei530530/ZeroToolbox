@@ -34,8 +34,11 @@ if (-not (Get-Command gh -ErrorAction SilentlyContinue)) {
 & gh auth status 2>$null
 if ($LASTEXITCODE -ne 0) { throw 'gh is not authenticated. Run gh auth login first.' }
 $tag = "v$Version"
+$ErrorActionPreference = 'Continue'
 & gh release view $tag --repo $ReleaseRepo *> $null
-if ($LASTEXITCODE -eq 0) { throw "Release $tag already exists; refusing to overwrite. Use register-release.ps1 to retry registration only." }
+$releaseExists = $LASTEXITCODE -eq 0
+$ErrorActionPreference = 'Stop'
+if ($releaseExists) { throw "Release $tag already exists; refusing to overwrite. Use register-release.ps1 to retry registration only." }
 
 & (Join-Path $PSScriptRoot 'build-release.ps1') -Version $Version -ApiBaseUrl $ApiBaseUrl -ReleaseRepo $ReleaseRepo
 $output = Join-Path $root "dist\releases\$Version"
